@@ -5,9 +5,9 @@ metadata:
   namespace: workshop
 spec:
   ports:
-  - port: 3000
+  - port: 80
     protocol: TCP
-    targetPort: 3000
+    targetPort: 80
     nodePort: 30000
   type: NodePort
   selector:

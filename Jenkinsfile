@@ -45,7 +45,6 @@ pipeline {
                     $KUBECTL apply -f mongo/secrets.yaml -f mongo/pvc.yaml -f mongo/deploy.yaml -f mongo/service.yaml
                     $KUBECTL apply -f backend-deployment.yaml -f backend-service.yaml -f frontend-deployment.yaml -f frontend-service.yaml
                     NODE_IP=$($KUBECTL get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
-                    $KUBECTL set env deployment/frontend -n $NS REACT_APP_BACKEND_URL=http://$NODE_IP:30001/api/tasks
                     $KUBECTL set image deployment/api api=$BACKEND_IMAGE:$TAG -n $NS
                     $KUBECTL set image deployment/frontend frontend=$FRONTEND_IMAGE:$TAG -n $NS
                     $KUBECTL rollout status deployment/api -n $NS --timeout=600s
