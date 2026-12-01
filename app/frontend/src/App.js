@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import "./App.css";
-import { getTasks, addTask, updateTask, deleteTask } from "./services/taskServices";
+import plannerBg from "./assets/planner-bg.jpg";
+import {
+  getTasks,
+  addTask,
+  updateTask,
+  deleteTask,
+  parseTaskText,
+  getAiPlan,
+} from "./services/taskServices";
 
 const PRIORITIES = ["High", "Medium", "Low"];
 const CATEGORIES = ["Study", "Work", "Personal", "Shopping", "Health", "Travel"];
@@ -80,6 +88,12 @@ function App() {
   const [category, setCategory] = useState("Personal");
   const [dueDate, setDueDate] = useState("");
 
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [parsing, setParsing] = useState(false);
+  const [aiPlan, setAiPlan] = useState("");
+  const [aiSource, setAiSource] = useState("");
+  const [planning, setPlanning] = useState(false);
+
   const [activeList, setActiveList] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
@@ -103,6 +117,51 @@ function App() {
       setError("Could not load tasks. Is the backend reachable?");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAiSmartAdd = async (e) => {
+    e.preventDefault();
+    if (!aiPrompt.trim() || parsing) return;
+    setParsing(true);
+    try {
+      const res = await parseTaskText(aiPrompt.trim());
+      const data = res.data || {};
+      const parsedTask = data.task || aiPrompt.trim();
+      const parsedCategory = CATEGORIES.includes(data.category) ? data.category : "Personal";
+      const parsedPriority = PRIORITIES.includes(data.priority) ? data.priority : "Medium";
+      const parsedDue = data.dueDate ? String(data.dueDate).slice(0, 10) : null;
+
+      const created = await addTask({
+        task: parsedTask,
+        category: parsedCategory,
+        priority: parsedPriority,
+        dueDate: parsedDue,
+      });
+      setTasks((prev) => [...prev, created.data]);
+      setAiPrompt("");
+      setError("");
+    } catch (err) {
+      console.error(err);
+      setError("Could not create task with AI.");
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleGeneratePlan = async () => {
+    if (planning) return;
+    setPlanning(true);
+    try {
+      const res = await getAiPlan({});
+      setAiPlan(res.data?.plan || "");
+      setAiSource(res.data?.source || "");
+      setError("");
+    } catch (err) {
+      console.error(err);
+      setError("Could not generate AI focus plan.");
+    } finally {
+      setPlanning(false);
     }
   };
 
@@ -219,11 +278,12 @@ function App() {
   }, [tasks, activeList, statusFilter, priorityFilter, sortBy, search]);
 
   return (
-    <div className="app">
+    <div className="app stranger-theme planner-theme" style={{ "--planner-bg": `url(${plannerBg})` }}>
+      <div className="upside-down-spores" aria-hidden="true" />
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-icon">✦</span>
-          <span className="brand-name">TaskFlow</span>
+          <span className="brand-name stranger-title">TASKFLOW</span>
         </div>
 
         <div className="stats">
@@ -280,7 +340,7 @@ function App() {
 
       <main className="main">
         <header className="header">
-          <h1 className="page-title">
+          <h1 className="page-title stranger-heading">
             {activeList === "All" ? "All Tasks" : `${activeList} List`}
           </h1>
           <p className="page-sub">
@@ -338,11 +398,52 @@ function App() {
           </div>
         </section>
 
+        <section className="card ai-hub-card">
+          <div className="ai-hub-header">
+            <div>
+              <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
+                ✦ Hawkins AI Assistant
+              </p>
+              <small style={{ opacity: 0.75 }}>
+                Type naturally to auto-create a task, or generate your daily priority briefing.
+              </small>
+            </div>
+            <button
+              type="button"
+              className="add-btn stranger-btn-outline"
+              onClick={handleGeneratePlan}
+              disabled={planning}
+            >
+              {planning ? "Scanning..." : "Generate Focus Plan"}
+            </button>
+          </div>
+
+          <form className="add-form" onSubmit={handleAiSmartAdd} style={{ marginTop: "12px", marginBottom: 0 }}>
+            <input
+              className="add-input"
+              type="text"
+              placeholder='Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+            />
+            <button className="add-btn" type="submit" disabled={parsing}>
+              {parsing ? "Adding..." : "AI Smart Add"}
+            </button>
+          </form>
+
+          {aiPlan && (
+            <div className="ai-plan-output">
+              <pre>{aiPlan}</pre>
+              {aiSource && <small style={{ opacity: 0.65 }}>Source: {aiSource}</small>}
+            </div>
+          )}
+        </section>
+
         <form className="add-form" onSubmit={handleAdd}>
           <input
             className="add-input"
             type="text"
-            placeholder="What needs to be done?"
+            placeholder="Manual add: What needs to be done?"
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
