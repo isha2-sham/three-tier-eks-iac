@@ -526,52 +526,6 @@ function App() {
           </section>
 
           <aside className="planner-right-panel">
-            <section className="overview planner-overview-stack">
-              <div className="card">
-                <p className="card-title">Completion</p>
-                <div className="donut-wrap">
-                  <Donut done={completed} total={total} />
-                  <div className="donut-legend">
-                    <div>
-                      <b>{completed}</b> of <b>{total}</b> done
-                    </div>
-                    <div>
-                      <b>{overdue}</b> overdue
-                    </div>
-                    <div>
-                      <b>{dueToday}</b> due today
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="card">
-                <p className="card-title">By list</p>
-                {perCategory.map((c) => (
-                  <BarRow
-                    key={c.name}
-                    label={c.name}
-                    count={c.count}
-                    max={maxCat}
-                    color={CATEGORY_COLORS[c.name]}
-                  />
-                ))}
-              </div>
-
-              <div className="card">
-                <p className="card-title">By priority</p>
-                {perPriority.map((p) => (
-                  <BarRow
-                    key={p.name}
-                    label={p.name}
-                    count={p.count}
-                    max={maxPrio}
-                    color={PRIORITY_COLORS[p.name]}
-                  />
-                ))}
-              </div>
-            </section>
-
             <section className="card ai-hub-card">
               <div className="ai-hub-header">
                 <div>
@@ -658,6 +612,50 @@ function App() {
                 </button>
               </div>
             </form>
+
+            <section className="overview planner-overview-stack">
+              <div className="card">
+                <p className="card-title">Completion</p>
+                <div className="donut-wrap">
+                  <Donut done={completed} total={total} />
+                  <div className="donut-legend">
+                    <div>
+                      <b>{completed}</b> of <b>{total}</b> done
+                    </div>
+                    <div>
+                      <b>{overdue}</b> overdue
+                    </div>
+                    <div>
+                      <b>{dueToday}</b> due today
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="card">
+                <p className="card-title">By list</p>
+                {perCategory.map((c) => (
+                  <BarRow
+                    key={c.name}
+                    label={c.name}
+                    count={c.count}
+                    max={maxCat}
+                    color={CATEGORY_COLORS[c.name]}
+                  />
+                ))}
+              </div>
+              <div className="card">
+                <p className="card-title">By priority</p>
+                {perPriority.map((p) => (
+                  <BarRow
+                    key={p.name}
+                    label={p.name}
+                    count={p.count}
+                    max={maxPrio}
+                    color={PRIORITY_COLORS[p.name]}
+                  />
+                ))}
+              </div>
+            </section>
           </aside>
         </div>
       </main>
