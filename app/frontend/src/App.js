@@ -82,6 +82,9 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [apiLatency, setApiLatency] = useState(null);
+  const [aiLatency, setAiLatency] = useState(null);
+  const [showArch, setShowArch] = useState(false);
 
   const [text, setText] = useState("");
   const [priority, setPriority] = useState("Medium");
@@ -108,12 +111,15 @@ function App() {
   }, []);
 
   const fetchTasks = async () => {
+    const t0 = performance.now();
     try {
       const res = await getTasks();
+      setApiLatency(Math.round(performance.now() - t0));
       setTasks(Array.isArray(res.data) ? res.data : []);
       setError("");
     } catch (err) {
       console.error(err);
+      setApiLatency(null);
       setError("Could not load tasks. Is the backend reachable?");
     } finally {
       setLoading(false);
@@ -124,8 +130,10 @@ function App() {
     e.preventDefault();
     if (!aiPrompt.trim() || parsing) return;
     setParsing(true);
+    const t0 = performance.now();
     try {
       const res = await parseTaskText(aiPrompt.trim());
+      setAiLatency(Math.round(performance.now() - t0));
       const data = res.data || {};
       const parsedTask = data.task || aiPrompt.trim();
       const parsedCategory = CATEGORIES.includes(data.category) ? data.category : "Personal";
@@ -152,8 +160,10 @@ function App() {
   const handleGeneratePlan = async () => {
     if (planning) return;
     setPlanning(true);
+    const t0 = performance.now();
     try {
       const res = await getAiPlan({});
+      setAiLatency(Math.round(performance.now() - t0));
       setAiPlan(res.data?.plan || "");
       setAiSource(res.data?.source || "");
       setError("");
@@ -208,6 +218,18 @@ function App() {
     } catch (err) {
       console.error(err);
       setError("Could not delete the task.");
+    }
+  };
+
+  const clearCompleted = async () => {
+    const doneTasks = tasks.filter((t) => t.completed);
+    if (!doneTasks.length) return;
+    try {
+      await Promise.all(doneTasks.map((t) => deleteTask(t._id)));
+      setTasks((prev) => prev.filter((t) => !t.completed));
+    } catch (err) {
+      console.error(err);
+      setError("Could not clear completed tasks.");
     }
   };
 
@@ -336,21 +358,72 @@ function App() {
             </button>
           ))}
         </nav>
+
+        <div className="sidebar-footer">
+          <button
+            type="button"
+            className="arch-toggle-btn"
+            onClick={() => setShowArch((v) => !v)}
+          >
+            {showArch ? "Hide Cloud Architecture" : "⚡ 3-Tier Cloud Topology"}
+          </button>
+        </div>
       </aside>
 
       <main className="main">
-        <header className="header">
-          <h1 className="page-title stranger-heading">
-            {activeList === "All" ? "All Tasks" : `${activeList} List`}
-          </h1>
-          <p className="page-sub">
-            {new Date().toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-          </p>
+        <header className="header header-flex">
+          <div>
+            <h1 className="page-title stranger-heading">
+              {activeList === "All" ? "All Tasks" : `${activeList} List`}
+            </h1>
+            <p className="page-sub">
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          </div>
+
+          <div className="telemetry-strip">
+            <span className={`telemetry-pill ${apiLatency !== null ? "telemetry-pill--ok" : "telemetry-pill--err"}`}>
+              <i className="pulse-dot" />
+              API {apiLatency !== null ? `${apiLatency}ms` : "Offline"}
+            </span>
+            <span className="telemetry-pill telemetry-pill--ok">
+              <i className="pulse-dot" />
+              AI Service {aiLatency !== null ? `${aiLatency}ms` : "Ready"}
+            </span>
+            <span className={`telemetry-pill ${apiLatency !== null ? "telemetry-pill--ok" : "telemetry-pill--err"}`}>
+              <i className="pulse-dot" />
+              MongoDB Atlas
+            </span>
+          </div>
         </header>
+
+        {showArch && (
+          <section className="card arch-card">
+            <div className="arch-grid">
+              <div className="arch-node">
+                <span className="arch-tier">TIER 1 · PRESENTATION</span>
+                <strong>React.js SPA</strong>
+                <small>SVG Analytics · Memoized Filters · Build Env Injection</small>
+              </div>
+              <div className="arch-arrow">HTTPS / JSON →</div>
+              <div className="arch-node">
+                <span className="arch-tier">TIER 2 · MICROSERVICES</span>
+                <strong>Express CRUD API + Hawkins AI</strong>
+                <small>REST CRUD (:8080) · NLP Parser &amp; Focus Planner (:5050)</small>
+              </div>
+              <div className="arch-arrow">Mongoose ODM →</div>
+              <div className="arch-node">
+                <span className="arch-tier">TIER 3 · PERSISTENCE</span>
+                <strong>MongoDB Atlas (Cluster0)</strong>
+                <small>Database: taskflow · K8s / Render Cloud Ready</small>
+              </div>
+            </div>
+          </section>
+        )}
 
         {error && <div className="error-banner">{error}</div>}
 
@@ -398,87 +471,106 @@ function App() {
           </div>
         </section>
 
-        <section className="card ai-hub-card">
-          <div className="ai-hub-header">
-            <div>
-              <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
-                ✦ Hawkins AI Assistant
-              </p>
-              <small style={{ opacity: 0.75 }}>
-                Type naturally to auto-create a task, or generate your daily priority briefing.
-              </small>
+        <section className="creation-grid">
+          <div className="card ai-hub-card">
+            <div className="ai-hub-header">
+              <div>
+                <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
+                  ✦ Hawkins AI Assistant
+                </p>
+                <small className="muted-sub">
+                  Natural-language task creation &amp; daily priority synthesis
+                </small>
+              </div>
+              <button
+                type="button"
+                className="add-btn stranger-btn-outline"
+                onClick={handleGeneratePlan}
+                disabled={planning}
+              >
+                {planning ? "Scanning..." : "Focus Plan"}
+              </button>
             </div>
-            <button
-              type="button"
-              className="add-btn stranger-btn-outline"
-              onClick={handleGeneratePlan}
-              disabled={planning}
-            >
-              {planning ? "Scanning..." : "Generate Focus Plan"}
-            </button>
+
+            <form className="compact-form" onSubmit={handleAiSmartAdd}>
+              <input
+                className="add-input"
+                type="text"
+                placeholder='e.g. "Submit DBMS assignment tomorrow, high priority"'
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+              />
+              <button className="add-btn" type="submit" disabled={parsing}>
+                {parsing ? "Parsing..." : "AI Add"}
+              </button>
+            </form>
+
+            {aiPlan && (
+              <div className="ai-plan-output">
+                <pre>{aiPlan}</pre>
+                {aiSource && (
+                  <small className="source-tag">
+                    Engine: {aiSource.toUpperCase()} {aiLatency ? `· ${aiLatency}ms` : ""}
+                  </small>
+                )}
+              </div>
+            )}
           </div>
 
-          <form className="add-form" onSubmit={handleAiSmartAdd} style={{ marginTop: "12px", marginBottom: 0 }}>
-            <input
-              className="add-input"
-              type="text"
-              placeholder='Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
-              value={aiPrompt}
-              onChange={(e) => setAiPrompt(e.target.value)}
-            />
-            <button className="add-btn" type="submit" disabled={parsing}>
-              {parsing ? "Adding..." : "AI Smart Add"}
-            </button>
-          </form>
-
-          {aiPlan && (
-            <div className="ai-plan-output">
-              <pre>{aiPlan}</pre>
-              {aiSource && <small style={{ opacity: 0.65 }}>Source: {aiSource}</small>}
+          <div className="card manual-hub-card">
+            <div className="ai-hub-header">
+              <div>
+                <p className="card-title" style={{ margin: 0 }}>
+                  ＋ Structured Task Entry
+                </p>
+                <small className="muted-sub">
+                  Explicit category, urgency, and deadline assignment
+                </small>
+              </div>
             </div>
-          )}
-        </section>
 
-        <form className="add-form" onSubmit={handleAdd}>
-          <input
-            className="add-input"
-            type="text"
-            placeholder="Manual add: What needs to be done?"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <select
-            className="priority-select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            className="priority-select"
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-          >
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-          <input
-            type="date"
-            className="date-input"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
-          <button className="add-btn" type="submit">
-            Add Task
-          </button>
-        </form>
+            <form className="manual-grid-form" onSubmit={handleAdd}>
+              <input
+                className="add-input manual-title-input"
+                type="text"
+                placeholder="What needs to be done?"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <select
+                className="priority-select"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="priority-select"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                className="date-input"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+              <button className="add-btn" type="submit">
+                Add Task
+              </button>
+            </form>
+          </div>
+        </section>
 
         <div className="toolbar">
           <div className="filters">
@@ -491,6 +583,11 @@ function App() {
                 {f}
               </button>
             ))}
+            {completed > 0 && (
+              <button type="button" className="filter-btn clear-btn" onClick={clearCompleted}>
+                Clear Done ({completed})
+              </button>
+            )}
           </div>
           <div className="toolbar-right">
             <input
@@ -526,7 +623,7 @@ function App() {
 
         <div className="task-list">
           {loading ? (
-            <div className="empty">Loading tasks...</div>
+            <div className="empty">Loading tasks from MongoDB Atlas...</div>
           ) : visible.length === 0 ? (
             <div className="empty">
               <span className="empty-icon">📋</span>

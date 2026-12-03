@@ -261,3 +261,177 @@ input[type="date"] { color-scheme: dark; }
   font-size: 0.88rem;
   line-height: 1.5;
 }
+
+/* --- Upgraded Major Project Structural Enhancements --- */
+.header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.telemetry-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.telemetry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(20, 20, 28, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.telemetry-pill--ok .pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.telemetry-pill--err .pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+.creation-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 1024px) {
+  .creation-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ai-hub-card,
+.manual-hub-card {
+  margin-bottom: 0 !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.muted-sub {
+  display: block;
+  margin-top: 2px;
+  color: #9ca3af;
+  font-size: 0.78rem;
+}
+
+.compact-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.manual-grid-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.manual-title-input {
+  grid-column: 1 / -1;
+}
+
+.source-tag {
+  display: inline-block;
+  margin-top: 6px;
+  color: #94a3b8;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.arch-card {
+  margin-bottom: 18px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.arch-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.arch-node {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(15, 17, 26, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.arch-tier {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ff4d5a;
+}
+
+.arch-node small {
+  color: #9ca3af;
+  font-size: 0.75rem;
+}
+
+.arch-arrow {
+  color: #9ca3af;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.arch-toggle-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(255, 77, 90, 0.12);
+  border: 1px solid rgba(255, 77, 90, 0.35);
+  color: #fca5a5;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.arch-toggle-btn:hover {
+  background: rgba(255, 77, 90, 0.22);
+}
+
+.clear-btn {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.stat-number,
+.bar-count,
+.legend-count {
+  font-variant-numeric: tabular-nums;
+}
