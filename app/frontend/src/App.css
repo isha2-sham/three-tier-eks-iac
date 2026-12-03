@@ -591,3 +591,21 @@ body {
   height: 100%;
   justify-content: space-between;
 }
+
+/* --- Full-Bleed Dashboard Canvas (Remove Floating Card / Pop-Up Look) --- */
+.lustra-shell {
+  padding: 0 !important;
+  min-height: 100vh;
+  background: #fcfaf7 !important;
+}
+
+.lustra-window {
+  max-width: 100% !important;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 18px 24px 28px !important;
+}
