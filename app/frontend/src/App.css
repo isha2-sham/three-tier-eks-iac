@@ -679,3 +679,65 @@ body {
   display: block;
   margin-bottom: 6px;
 }
+
+/* --- Unique Background: Hawkins Rift & Aurora Horizon --- */
+@keyframes riftDrift {
+  0% {
+    background-position: 15% 20%, 85% 25%, 50% 80%, center;
+  }
+  50% {
+    background-position: 28% 32%, 72% 18%, 55% 68%, center;
+  }
+  100% {
+    background-position: 15% 20%, 85% 25%, 50% 80%, center;
+  }
+}
+
+.app {
+  filter: none;
+  background-color: #090b12;
+  background-image: var(--planner-bg, none);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.app::before {
+  content: "";
+  position: fixed;
+  inset: -20px;
+  background-image: var(--planner-bg, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(15px) saturate(1.25) brightness(0.42) contrast(1.08);
+  transform: scale(1.06);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 46% 38% at 15% 20%, rgba(255, 69, 38, 0.25), transparent 70%),
+    radial-gradient(ellipse 48% 40% at 85% 25%, rgba(37, 99, 235, 0.23), transparent 72%),
+    radial-gradient(ellipse 60% 45% at 50% 80%, rgba(153, 27, 27, 0.16), transparent 75%),
+    linear-gradient(180deg, rgba(9, 10, 16, 0.58) 0%, rgba(6, 7, 12, 0.88) 100%);
+  background-size: 140% 140%, 140% 140%, 140% 140%, 100% 100%;
+  animation: riftDrift 22s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambient-grid {
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.11) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 77, 90, 0.04) 0%, transparent 35%, rgba(56, 189, 248, 0.04) 100%);
+  background-size: 28px 28px, 100% 100%;
+  mask-image: radial-gradient(circle at 65% 30%, rgba(0, 0, 0, 0.85) 15%, transparent 82%);
+  pointer-events: none;
+  z-index: 0;
+}
