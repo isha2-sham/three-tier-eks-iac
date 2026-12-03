@@ -742,3 +742,21 @@ body {
     radial-gradient(circle at 20% 80%, rgba(129, 140, 248, 0.12), transparent 52%),
     linear-gradient(180deg, rgba(10, 13, 22, 0.74) 0%, rgba(7, 9, 16, 0.92) 100%) !important;
 }
+
+/* --- Hawkins Storm Palette Shades (Crimson Ember · Storm Shadow · Deep Indigo) --- */
+.app,
+.app::before {
+  background-color: #0b0c12 !important;
+  filter: blur(14px) saturate(1.15) brightness(0.46) !important;
+}
+
+.app::after,
+.app.mood--dusk::after,
+.app.mood--crimson::after,
+.app.mood--midnight::after {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 69, 28, 0.24), transparent 46%),
+    radial-gradient(circle at 82% 24%, rgba(29, 78, 216, 0.22), transparent 48%),
+    radial-gradient(circle at 52% 35%, rgba(185, 28, 28, 0.14), transparent 55%),
+    linear-gradient(180deg, rgba(11, 10, 16, 0.62) 0%, rgba(7, 8, 13, 0.88) 100%) !important;
+}
