@@ -82,9 +82,6 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [apiLatency, setApiLatency] = useState(null);
-  const [aiLatency, setAiLatency] = useState(null);
-  const [showArch, setShowArch] = useState(false);
 
   const [text, setText] = useState("");
   const [priority, setPriority] = useState("Medium");
@@ -111,15 +108,12 @@ function App() {
   }, []);
 
   const fetchTasks = async () => {
-    const t0 = performance.now();
     try {
       const res = await getTasks();
-      setApiLatency(Math.round(performance.now() - t0));
       setTasks(Array.isArray(res.data) ? res.data : []);
       setError("");
     } catch (err) {
       console.error(err);
-      setApiLatency(null);
       setError("Could not load tasks. Is the backend reachable?");
     } finally {
       setLoading(false);
@@ -130,10 +124,8 @@ function App() {
     e.preventDefault();
     if (!aiPrompt.trim() || parsing) return;
     setParsing(true);
-    const t0 = performance.now();
     try {
       const res = await parseTaskText(aiPrompt.trim());
-      setAiLatency(Math.round(performance.now() - t0));
       const data = res.data || {};
       const parsedTask = data.task || aiPrompt.trim();
       const parsedCategory = CATEGORIES.includes(data.category) ? data.category : "Personal";
@@ -160,10 +152,8 @@ function App() {
   const handleGeneratePlan = async () => {
     if (planning) return;
     setPlanning(true);
-    const t0 = performance.now();
     try {
       const res = await getAiPlan({});
-      setAiLatency(Math.round(performance.now() - t0));
       setAiPlan(res.data?.plan || "");
       setAiSource(res.data?.source || "");
       setError("");
@@ -218,18 +208,6 @@ function App() {
     } catch (err) {
       console.error(err);
       setError("Could not delete the task.");
-    }
-  };
-
-  const clearCompleted = async () => {
-    const doneTasks = tasks.filter((t) => t.completed);
-    if (!doneTasks.length) return;
-    try {
-      await Promise.all(doneTasks.map((t) => deleteTask(t._id)));
-      setTasks((prev) => prev.filter((t) => !t.completed));
-    } catch (err) {
-      console.error(err);
-      setError("Could not clear completed tasks.");
     }
   };
 
@@ -358,182 +336,227 @@ function App() {
             </button>
           ))}
         </nav>
-
-        <div className="sidebar-footer">
-          <button
-            type="button"
-            className="arch-toggle-btn"
-            onClick={() => setShowArch((v) => !v)}
-          >
-            {showArch ? "Hide Cloud Architecture" : "⚡ 3-Tier Cloud Topology"}
-          </button>
-        </div>
       </aside>
 
       <main className="main">
-        <header className="header header-flex">
-          <div>
-            <h1 className="page-title stranger-heading">
-              {activeList === "All" ? "All Tasks" : `${activeList} List`}
-            </h1>
-            <p className="page-sub">
-              {new Date().toLocaleDateString("en-US", {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
-            </p>
-          </div>
-
-          <div className="telemetry-strip">
-            <span className={`telemetry-pill ${apiLatency !== null ? "telemetry-pill--ok" : "telemetry-pill--err"}`}>
-              <i className="pulse-dot" />
-              API {apiLatency !== null ? `${apiLatency}ms` : "Offline"}
-            </span>
-            <span className="telemetry-pill telemetry-pill--ok">
-              <i className="pulse-dot" />
-              AI Service {aiLatency !== null ? `${aiLatency}ms` : "Ready"}
-            </span>
-            <span className={`telemetry-pill ${apiLatency !== null ? "telemetry-pill--ok" : "telemetry-pill--err"}`}>
-              <i className="pulse-dot" />
-              MongoDB Atlas
-            </span>
-          </div>
+        <header className="header">
+          <h1 className="page-title stranger-heading">
+            {activeList === "All" ? "All Tasks" : `${activeList} List`}
+          </h1>
+          <p className="page-sub">
+            {new Date().toLocaleDateString("en-US", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+          </p>
         </header>
-
-        {showArch && (
-          <section className="card arch-card">
-            <div className="arch-grid">
-              <div className="arch-node">
-                <span className="arch-tier">TIER 1 · PRESENTATION</span>
-                <strong>React.js SPA</strong>
-                <small>SVG Analytics · Memoized Filters · Build Env Injection</small>
-              </div>
-              <div className="arch-arrow">HTTPS / JSON →</div>
-              <div className="arch-node">
-                <span className="arch-tier">TIER 2 · MICROSERVICES</span>
-                <strong>Express CRUD API + Hawkins AI</strong>
-                <small>REST CRUD (:8080) · NLP Parser &amp; Focus Planner (:5050)</small>
-              </div>
-              <div className="arch-arrow">Mongoose ODM →</div>
-              <div className="arch-node">
-                <span className="arch-tier">TIER 3 · PERSISTENCE</span>
-                <strong>MongoDB Atlas (Cluster0)</strong>
-                <small>Database: taskflow · K8s / Render Cloud Ready</small>
-              </div>
-            </div>
-          </section>
-        )}
 
         {error && <div className="error-banner">{error}</div>}
 
-        <section className="overview">
-          <div className="card">
-            <p className="card-title">Completion</p>
-            <div className="donut-wrap">
-              <Donut done={completed} total={total} />
-              <div className="donut-legend">
-                <div>
-                  <b>{completed}</b> of <b>{total}</b> done
-                </div>
-                <div>
-                  <b>{overdue}</b> overdue
-                </div>
-                <div>
-                  <b>{dueToday}</b> due today
-                </div>
+        <div className="planner-columns">
+          <section className="tasks-column">
+            <div className="toolbar">
+              <div className="filters">
+                {["All", "Active", "Completed", "Overdue"].map((f) => (
+                  <button
+                    key={f}
+                    className={`filter-btn ${statusFilter === f ? "filter-btn--active" : ""}`}
+                    onClick={() => setStatusFilter(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+              <div className="toolbar-right">
+                <input
+                  className="search-input"
+                  type="text"
+                  placeholder="Search tasks..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <select
+                  className="small-select"
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value)}
+                >
+                  <option value="All">All priorities</option>
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="small-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                >
+                  <option value="Newest">Sort: Newest</option>
+                  <option value="Due date">Sort: Due date</option>
+                  <option value="Priority">Sort: Priority</option>
+                </select>
               </div>
             </div>
-          </div>
-          <div className="card">
-            <p className="card-title">By list</p>
-            {perCategory.map((c) => (
-              <BarRow
-                key={c.name}
-                label={c.name}
-                count={c.count}
-                max={maxCat}
-                color={CATEGORY_COLORS[c.name]}
-              />
-            ))}
-          </div>
-          <div className="card">
-            <p className="card-title">By priority</p>
-            {perPriority.map((p) => (
-              <BarRow
-                key={p.name}
-                label={p.name}
-                count={p.count}
-                max={maxPrio}
-                color={PRIORITY_COLORS[p.name]}
-              />
-            ))}
-          </div>
-        </section>
 
-        <section className="creation-grid">
-          <div className="card ai-hub-card">
-            <div className="ai-hub-header">
-              <div>
-                <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
-                  ✦ Hawkins AI Assistant
-                </p>
-                <small className="muted-sub">
-                  Natural-language task creation &amp; daily priority synthesis
-                </small>
-              </div>
-              <button
-                type="button"
-                className="add-btn stranger-btn-outline"
-                onClick={handleGeneratePlan}
-                disabled={planning}
-              >
-                {planning ? "Scanning..." : "Focus Plan"}
-              </button>
+            <div className="task-list">
+              {loading ? (
+                <div className="empty">Loading tasks...</div>
+              ) : visible.length === 0 ? (
+                <div className="empty">
+                  <span className="empty-icon">📋</span>
+                  <p>{total === 0 ? "No tasks yet. Add one on the right!" : "No tasks match your filters."}</p>
+                </div>
+              ) : (
+                visible.map((t) => {
+                  if (t._id === editingId) {
+                    return (
+                      <div key={t._id} className="task-card task-card--edit">
+                        <div
+                          className="task-priority-bar"
+                          style={{ background: PRIORITY_COLORS[draft.priority] }}
+                        />
+                        <div className="edit-grid">
+                          <input
+                            className="add-input"
+                            value={draft.task}
+                            onChange={(e) => setDraft({ ...draft, task: e.target.value })}
+                          />
+                          <select
+                            className="priority-select"
+                            value={draft.category}
+                            onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                          >
+                            {CATEGORIES.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            className="priority-select"
+                            value={draft.priority}
+                            onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
+                          >
+                            {PRIORITIES.map((p) => (
+                              <option key={p} value={p}>
+                                {p}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="date"
+                            className="date-input"
+                            value={draft.dueDate}
+                            onChange={(e) => setDraft({ ...draft, dueDate: e.target.value })}
+                          />
+                          <button className="btn-save" onClick={saveEdit}>
+                            Save
+                          </button>
+                          <button className="btn-cancel" onClick={() => setEditingId(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  const status = dueStatus(t);
+                  const dk = dueKey(t);
+                  let dueLabel = null;
+                  if (dk) {
+                    if (status === "overdue") dueLabel = `Overdue · ${formatDue(dk)}`;
+                    else if (status === "today") dueLabel = "Due today";
+                    else dueLabel = `Due ${formatDue(dk)}`;
+                  }
+                  const pc = PRIORITY_COLORS[prioOf(t)];
+                  const cc = CATEGORY_COLORS[catOf(t)];
+
+                  return (
+                    <div
+                      key={t._id}
+                      className={`task-card ${t.completed ? "task-card--done" : ""}`}
+                    >
+                      <div className="task-priority-bar" style={{ background: pc }} />
+                      <input
+                        type="checkbox"
+                        className="task-check"
+                        checked={!!t.completed}
+                        onChange={() => toggle(t)}
+                      />
+                      <div className="task-content">
+                        <p className="task-text">{t.task}</p>
+                        <div className="task-meta">
+                          <span className="task-badge" style={{ background: `${pc}20`, color: pc }}>
+                            {prioOf(t)}
+                          </span>
+                          <span className="task-badge" style={{ background: `${cc}20`, color: cc }}>
+                            {catOf(t)}
+                          </span>
+                          {dueLabel && <span className={`due due--${status || "plain"}`}>{dueLabel}</span>}
+                        </div>
+                      </div>
+                      <button className="icon-btn" title="Edit" onClick={() => startEdit(t)}>
+                        ✎
+                      </button>
+                      <button className="delete-btn" title="Delete" onClick={() => remove(t._id)}>
+                        ✕
+                      </button>
+                    </div>
+                  );
+                })
+              )}
             </div>
+          </section>
 
-            <form className="compact-form" onSubmit={handleAiSmartAdd}>
+          <aside className="planner-right-panel">
+            <section className="card ai-hub-card">
+              <div className="ai-hub-header">
+                <div>
+                  <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
+                    ✦ Hawkins AI Assistant
+                  </p>
+                  <small style={{ opacity: 0.75 }}>
+                    Type naturally to auto-create a task, or generate your daily priority briefing.
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="add-btn stranger-btn-outline"
+                  onClick={handleGeneratePlan}
+                  disabled={planning}
+                >
+                  {planning ? "Scanning..." : "Generate Focus Plan"}
+                </button>
+              </div>
+
+              <form className="add-form" onSubmit={handleAiSmartAdd} style={{ marginTop: "12px", marginBottom: 0 }}>
+                <input
+                  className="add-input"
+                  type="text"
+                  placeholder='Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                />
+                <button className="add-btn" type="submit" disabled={parsing}>
+                  {parsing ? "Adding..." : "AI Smart Add"}
+                </button>
+              </form>
+
+              {aiPlan && (
+                <div className="ai-plan-output">
+                  <pre>{aiPlan}</pre>
+                  {aiSource && <small style={{ opacity: 0.65 }}>Source: {aiSource}</small>}
+                </div>
+              )}
+            </section>
+
+            <form className="card add-form" onSubmit={handleAdd}>
               <input
                 className="add-input"
                 type="text"
-                placeholder='e.g. "Submit DBMS assignment tomorrow, high priority"'
-                value={aiPrompt}
-                onChange={(e) => setAiPrompt(e.target.value)}
-              />
-              <button className="add-btn" type="submit" disabled={parsing}>
-                {parsing ? "Parsing..." : "AI Add"}
-              </button>
-            </form>
-
-            {aiPlan && (
-              <div className="ai-plan-output">
-                <pre>{aiPlan}</pre>
-                {aiSource && (
-                  <small className="source-tag">
-                    Engine: {aiSource.toUpperCase()} {aiLatency ? `· ${aiLatency}ms` : ""}
-                  </small>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="card manual-hub-card">
-            <div className="ai-hub-header">
-              <div>
-                <p className="card-title" style={{ margin: 0 }}>
-                  ＋ Structured Task Entry
-                </p>
-                <small className="muted-sub">
-                  Explicit category, urgency, and deadline assignment
-                </small>
-              </div>
-            </div>
-
-            <form className="manual-grid-form" onSubmit={handleAdd}>
-              <input
-                className="add-input manual-title-input"
-                type="text"
-                placeholder="What needs to be done?"
+                placeholder="Manual add: What needs to be done?"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />
@@ -569,165 +592,51 @@ function App() {
                 Add Task
               </button>
             </form>
-          </div>
-        </section>
 
-        <div className="toolbar">
-          <div className="filters">
-            {["All", "Active", "Completed", "Overdue"].map((f) => (
-              <button
-                key={f}
-                className={`filter-btn ${statusFilter === f ? "filter-btn--active" : ""}`}
-                onClick={() => setStatusFilter(f)}
-              >
-                {f}
-              </button>
-            ))}
-            {completed > 0 && (
-              <button type="button" className="filter-btn clear-btn" onClick={clearCompleted}>
-                Clear Done ({completed})
-              </button>
-            )}
-          </div>
-          <div className="toolbar-right">
-            <input
-              className="search-input"
-              type="text"
-              placeholder="Search tasks..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <select
-              className="small-select"
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-            >
-              <option value="All">All priorities</option>
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-            <select
-              className="small-select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-            >
-              <option value="Newest">Sort: Newest</option>
-              <option value="Due date">Sort: Due date</option>
-              <option value="Priority">Sort: Priority</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="task-list">
-          {loading ? (
-            <div className="empty">Loading tasks from MongoDB Atlas...</div>
-          ) : visible.length === 0 ? (
-            <div className="empty">
-              <span className="empty-icon">📋</span>
-              <p>{total === 0 ? "No tasks yet. Add one above!" : "No tasks match your filters."}</p>
-            </div>
-          ) : (
-            visible.map((t) => {
-              if (t._id === editingId) {
-                return (
-                  <div key={t._id} className="task-card task-card--edit">
-                    <div
-                      className="task-priority-bar"
-                      style={{ background: PRIORITY_COLORS[draft.priority] }}
-                    />
-                    <div className="edit-grid">
-                      <input
-                        className="add-input"
-                        value={draft.task}
-                        onChange={(e) => setDraft({ ...draft, task: e.target.value })}
-                      />
-                      <select
-                        className="priority-select"
-                        value={draft.category}
-                        onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                      >
-                        {CATEGORIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                      <select
-                        className="priority-select"
-                        value={draft.priority}
-                        onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
-                      >
-                        {PRIORITIES.map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="date"
-                        className="date-input"
-                        value={draft.dueDate}
-                        onChange={(e) => setDraft({ ...draft, dueDate: e.target.value })}
-                      />
-                      <button className="btn-save" onClick={saveEdit}>
-                        Save
-                      </button>
-                      <button className="btn-cancel" onClick={() => setEditingId(null)}>
-                        Cancel
-                      </button>
+            <section className="overview planner-overview-stack">
+              <div className="card">
+                <p className="card-title">Completion</p>
+                <div className="donut-wrap">
+                  <Donut done={completed} total={total} />
+                  <div className="donut-legend">
+                    <div>
+                      <b>{completed}</b> of <b>{total}</b> done
+                    </div>
+                    <div>
+                      <b>{overdue}</b> overdue
+                    </div>
+                    <div>
+                      <b>{dueToday}</b> due today
                     </div>
                   </div>
-                );
-              }
-
-              const status = dueStatus(t);
-              const dk = dueKey(t);
-              let dueLabel = null;
-              if (dk) {
-                if (status === "overdue") dueLabel = `Overdue · ${formatDue(dk)}`;
-                else if (status === "today") dueLabel = "Due today";
-                else dueLabel = `Due ${formatDue(dk)}`;
-              }
-              const pc = PRIORITY_COLORS[prioOf(t)];
-              const cc = CATEGORY_COLORS[catOf(t)];
-
-              return (
-                <div
-                  key={t._id}
-                  className={`task-card ${t.completed ? "task-card--done" : ""}`}
-                >
-                  <div className="task-priority-bar" style={{ background: pc }} />
-                  <input
-                    type="checkbox"
-                    className="task-check"
-                    checked={!!t.completed}
-                    onChange={() => toggle(t)}
-                  />
-                  <div className="task-content">
-                    <p className="task-text">{t.task}</p>
-                    <div className="task-meta">
-                      <span className="task-badge" style={{ background: `${pc}20`, color: pc }}>
-                        {prioOf(t)}
-                      </span>
-                      <span className="task-badge" style={{ background: `${cc}20`, color: cc }}>
-                        {catOf(t)}
-                      </span>
-                      {dueLabel && <span className={`due due--${status || "plain"}`}>{dueLabel}</span>}
-                    </div>
-                  </div>
-                  <button className="icon-btn" title="Edit" onClick={() => startEdit(t)}>
-                    ✎
-                  </button>
-                  <button className="delete-btn" title="Delete" onClick={() => remove(t._id)}>
-                    ✕
-                  </button>
                 </div>
-              );
-            })
-          )}
+              </div>
+              <div className="card">
+                <p className="card-title">By list</p>
+                {perCategory.map((c) => (
+                  <BarRow
+                    key={c.name}
+                    label={c.name}
+                    count={c.count}
+                    max={maxCat}
+                    color={CATEGORY_COLORS[c.name]}
+                  />
+                ))}
+              </div>
+              <div className="card">
+                <p className="card-title">By priority</p>
+                {perPriority.map((p) => (
+                  <BarRow
+                    key={p.name}
+                    label={p.name}
+                    count={p.count}
+                    max={maxPrio}
+                    color={PRIORITY_COLORS[p.name]}
+                  />
+                ))}
+              </div>
+            </section>
+          </aside>
         </div>
       </main>
     </div>

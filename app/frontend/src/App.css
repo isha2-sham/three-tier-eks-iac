@@ -435,3 +435,43 @@ input[type="date"] { color-scheme: dark; }
 .legend-count {
   font-variant-numeric: tabular-nums;
 }
+
+/* --- Tasks Column + Right Planner Panel Layout --- */
+.planner-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .planner-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tasks-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.planner-right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.planner-right-panel .add-form,
+.planner-right-panel .overview {
+  margin-bottom: 0;
+}
+
+.planner-overview-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  grid-template-columns: 1fr;
+}
