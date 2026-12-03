@@ -12,6 +12,7 @@ import {
 
 const PRIORITIES = ["High", "Medium", "Low"];
 const CATEGORIES = ["Study", "Work", "Personal", "Shopping", "Health", "Travel"];
+const BG_MOODS = ["dusk", "crimson", "midnight"];
 const PRIORITY_COLORS = { High: "#ef4444", Medium: "#f59e0b", Low: "#22c55e" };
 const CATEGORY_COLORS = {
   Study: "#818cf8",
@@ -82,6 +83,7 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [bgMood, setBgMood] = useState("dusk");
 
   const [text, setText] = useState("");
   const [priority, setPriority] = useState("Medium");
@@ -185,6 +187,43 @@ function App() {
     }
   };
 
+  const duplicateTask = async (t) => {
+    try {
+      const res = await addTask({
+        task: t.task,
+        priority: prioOf(t),
+        category: catOf(t),
+        dueDate: dueKey(t) || null,
+      });
+      setTasks((prev) => [...prev, res.data]);
+      setError("");
+    } catch (err) {
+      console.error(err);
+      setError("Could not duplicate the task.");
+    }
+  };
+
+  const clearCompleted = async () => {
+    const done = tasks.filter((t) => t.completed);
+    if (!done.length) return;
+    try {
+      await Promise.all(done.map((t) => deleteTask(t._id)));
+      setTasks((prev) => prev.filter((t) => !t.completed));
+      setError("");
+    } catch (err) {
+      console.error(err);
+      setError("Could not clear completed tasks.");
+    }
+  };
+
+  const resetFilters = () => {
+    setActiveList("All");
+    setStatusFilter("All");
+    setPriorityFilter("All");
+    setSortBy("Newest");
+    setSearch("");
+  };
+
   const patchTask = async (id, changes) => {
     try {
       await updateTask(id, changes);
@@ -239,6 +278,13 @@ function App() {
   const dueToday = tasks.filter((t) => dueStatus(t) === "today").length;
   const progress = total ? Math.round((completed / total) * 100) : 0;
 
+  const hasActiveFilter =
+    activeList !== "All" ||
+    statusFilter !== "All" ||
+    priorityFilter !== "All" ||
+    sortBy !== "Newest" ||
+    search.trim() !== "";
+
   const perCategory = CATEGORIES.map((c) => ({
     name: c,
     count: tasks.filter((t) => catOf(t) === c).length,
@@ -278,8 +324,11 @@ function App() {
   }, [tasks, activeList, statusFilter, priorityFilter, sortBy, search]);
 
   return (
-    <div className="app stranger-theme planner-theme" style={{ "--planner-bg": `url(${plannerBg})` }}>
-      <div className="upside-down-spores" aria-hidden="true" />
+    <div
+      className={`app stranger-theme planner-theme mood--${bgMood}`}
+      style={{ "--planner-bg": `url(${plannerBg})` }}
+    >
+      <div className="ambient-grid" aria-hidden="true" />
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-icon">✦</span>
@@ -339,17 +388,32 @@ function App() {
       </aside>
 
       <main className="main">
-        <header className="header">
-          <h1 className="page-title stranger-heading">
-            {activeList === "All" ? "All Tasks" : `${activeList} List`}
-          </h1>
-          <p className="page-sub">
-            {new Date().toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-          </p>
+        <header className="header top-header-row">
+          <div>
+            <h1 className="page-title stranger-heading">
+              {activeList === "All" ? "All Tasks" : `${activeList} List`}
+            </h1>
+            <p className="page-sub">
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          </div>
+
+          <div className="mood-switcher" role="group" aria-label="Background mood">
+            {BG_MOODS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`mood-btn ${bgMood === m ? "mood-btn--active" : ""}`}
+                onClick={() => setBgMood(m)}
+              >
+                {m.charAt(0).toUpperCase() + m.slice(1)}
+              </button>
+            ))}
+          </div>
         </header>
 
         {error && <div className="error-banner">{error}</div>}
@@ -433,8 +497,13 @@ function App() {
 
           {aiPlan && (
             <div className="ai-plan-output">
+              <div className="ai-plan-top">
+                <span>{aiSource ? `Source: ${aiSource}` : "Focus Plan"}</span>
+                <button type="button" className="ai-clear-btn" onClick={() => setAiPlan("")}>
+                  Dismiss
+                </button>
+              </div>
               <pre>{aiPlan}</pre>
-              {aiSource && <small style={{ opacity: 0.65 }}>Source: {aiSource}</small>}
             </div>
           )}
         </section>
@@ -491,6 +560,16 @@ function App() {
                 {f}
               </button>
             ))}
+            {hasActiveFilter && (
+              <button type="button" className="filter-btn" onClick={resetFilters}>
+                Reset
+              </button>
+            )}
+            {completed > 0 && (
+              <button type="button" className="filter-btn clear-done-btn" onClick={clearCompleted}>
+                Clear Done ({completed})
+              </button>
+            )}
           </div>
           <div className="toolbar-right">
             <input
@@ -621,12 +700,32 @@ function App() {
                       {dueLabel && <span className={`due due--${status || "plain"}`}>{dueLabel}</span>}
                     </div>
                   </div>
-                  <button className="icon-btn" title="Edit" onClick={() => startEdit(t)}>
-                    ✎
-                  </button>
-                  <button className="delete-btn" title="Delete" onClick={() => remove(t._id)}>
-                    ✕
-                  </button>
+                  <div className="task-actions">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Duplicate"
+                      onClick={() => duplicateTask(t)}
+                    >
+                      ⧉
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Edit"
+                      onClick={() => startEdit(t)}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      className="delete-btn"
+                      title="Delete"
+                      onClick={() => remove(t._id)}
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               );
             })
