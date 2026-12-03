@@ -760,3 +760,31 @@ body {
     radial-gradient(circle at 52% 35%, rgba(185, 28, 28, 0.14), transparent 55%),
     linear-gradient(180deg, rgba(11, 10, 16, 0.62) 0%, rgba(7, 8, 13, 0.88) 100%) !important;
 }
+
+/* --- Cohesive Deep Dark Background Matching Glass Cards & Moods --- */
+.app,
+.app::before {
+  background-color: #0e1017 !important;
+  filter: blur(14px) saturate(0.95) brightness(0.42) !important;
+}
+
+.app.mood--dusk::after {
+  background:
+    radial-gradient(circle at 78% 16%, rgba(99, 102, 241, 0.14), transparent 46%),
+    radial-gradient(circle at 22% 82%, rgba(255, 77, 90, 0.09), transparent 52%),
+    linear-gradient(180deg, rgba(13, 15, 23, 0.68) 0%, rgba(9, 10, 16, 0.88) 100%) !important;
+}
+
+.app.mood--crimson::after {
+  background:
+    radial-gradient(circle at 76% 18%, rgba(255, 77, 90, 0.17), transparent 48%),
+    radial-gradient(circle at 24% 84%, rgba(190, 24, 93, 0.11), transparent 54%),
+    linear-gradient(180deg, rgba(17, 11, 15, 0.72) 0%, rgba(10, 8, 12, 0.90) 100%) !important;
+}
+
+.app.mood--midnight::after {
+  background:
+    radial-gradient(circle at 76% 20%, rgba(56, 189, 248, 0.12), transparent 46%),
+    radial-gradient(circle at 20% 80%, rgba(129, 140, 248, 0.12), transparent 52%),
+    linear-gradient(180deg, rgba(10, 13, 22, 0.74) 0%, rgba(7, 9, 16, 0.92) 100%) !important;
+}
