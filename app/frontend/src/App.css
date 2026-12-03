@@ -763,3 +763,48 @@ body {
 .legend-count {
   font-variant-numeric: tabular-nums;
 }
+
+/* --- True Full-Viewport Desktop Website Layout --- */
+html, body, #root {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background: #fcfaf7 !important;
+  overflow-x: hidden;
+}
+
+.lustra-shell {
+  width: 100% !important;
+  min-height: 100vh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: #fcfaf7 !important;
+  display: block !important;
+}
+
+.lustra-window {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 20px 32px 36px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+  background: #fcfaf7 !important;
+}
+
+.lustra-topbar {
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+}
+
+.lustra-bento-grid {
+  grid-template-columns: minmax(0, 1.8fr) minmax(360px, 1fr) !important;
+  gap: 22px !important;
+}
+
+.bento-task-list {
+  max-height: 520px !important;
+}
