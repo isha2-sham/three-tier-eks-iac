@@ -84,6 +84,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [bgMood, setBgMood] = useState("dusk");
+  const [bareMinimum, setBareMinimum] = useState(false);
 
   const [text, setText] = useState("");
   const [priority, setPriority] = useState("Medium");
@@ -222,6 +223,7 @@ function App() {
     setPriorityFilter("All");
     setSortBy("Newest");
     setSearch("");
+    setBareMinimum(false);
   };
 
   const patchTask = async (id, changes) => {
@@ -283,7 +285,33 @@ function App() {
     statusFilter !== "All" ||
     priorityFilter !== "All" ||
     sortBy !== "Newest" ||
-    search.trim() !== "";
+    search.trim() !== "" ||
+    bareMinimum;
+
+  const oneThingTask = useMemo(() => {
+    const active = tasks.filter((t) => !t.completed);
+    if (!active.length) return null;
+    return [...active].sort((a, b) => {
+      const sa = dueStatus(a) === "overdue" ? 0 : dueStatus(a) === "today" ? 1 : 2;
+      const sb = dueStatus(b) === "overdue" ? 0 : dueStatus(b) === "today" ? 1 : 2;
+      if (sa !== sb) return sa - sb;
+      return PRIORITY_RANK[prioOf(a)] - PRIORITY_RANK[prioOf(b)];
+    })[0];
+  }, [tasks]);
+
+  const topThreeTasks = useMemo(() => {
+    return tasks
+      .filter((t) => !t.completed)
+      .sort((a, b) => PRIORITY_RANK[prioOf(a)] - PRIORITY_RANK[prioOf(b)])
+      .slice(0, 3);
+  }, [tasks]);
+
+  const upcomingDeadlines = useMemo(() => {
+    return tasks
+      .filter((t) => !t.completed && dueKey(t))
+      .sort((a, b) => (dueKey(a) < dueKey(b) ? -1 : dueKey(a) > dueKey(b) ? 1 : 0))
+      .slice(0, 5);
+  }, [tasks]);
 
   const perCategory = CATEGORIES.map((c) => ({
     name: c,
@@ -300,6 +328,11 @@ function App() {
     const q = search.trim().toLowerCase();
     const list = tasks.filter((t) => {
       if (activeList !== "All" && catOf(t) !== activeList) return false;
+      if (bareMinimum) {
+        if (t.completed) return false;
+        const st = dueStatus(t);
+        if (prioOf(t) !== "High" && st !== "today" && st !== "overdue") return false;
+      }
       if (statusFilter === "Active" && t.completed) return false;
       if (statusFilter === "Completed" && !t.completed) return false;
       if (statusFilter === "Overdue" && dueStatus(t) !== "overdue") return false;
@@ -321,7 +354,7 @@ function App() {
       return new Date(b.createdAt) - new Date(a.createdAt);
     });
     return list;
-  }, [tasks, activeList, statusFilter, priorityFilter, sortBy, search]);
+  }, [tasks, activeList, bareMinimum, statusFilter, priorityFilter, sortBy, search]);
 
   return (
     <div
@@ -402,21 +435,110 @@ function App() {
             </p>
           </div>
 
-          <div className="mood-switcher" role="group" aria-label="Background mood">
-            {BG_MOODS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={`mood-btn ${bgMood === m ? "mood-btn--active" : ""}`}
-                onClick={() => setBgMood(m)}
-              >
-                {m.charAt(0).toUpperCase() + m.slice(1)}
-              </button>
-            ))}
+          <div className="header-right-controls">
+            <button
+              type="button"
+              className={`filter-btn ${bareMinimum ? "filter-btn--active" : ""}`}
+              onClick={() => setBareMinimum((v) => !v)}
+            >
+              {bareMinimum ? "✓ Bare minimum" : "Bare minimum"}
+            </button>
+
+            <div className="mood-switcher" role="group" aria-label="Background mood">
+              {BG_MOODS.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={`mood-btn ${bgMood === m ? "mood-btn--active" : ""}`}
+                  onClick={() => setBgMood(m)}
+                >
+                  {m.charAt(0).toUpperCase() + m.slice(1)}
+                </button>
+              ))}
+            </div>
           </div>
         </header>
 
         {error && <div className="error-banner">{error}</div>}
+
+        <section className="planner-widgets-grid">
+          <div className="card focus-spotlight-card">
+            <div className="ai-hub-header">
+              <span className="card-title" style={{ margin: 0, color: "#fda4af" }}>
+                ✦ One Thing Today
+              </span>
+              {oneThingTask && (
+                <span className="task-badge" style={{ background: "rgba(255,255,255,0.08)", color: "#e5e7eb" }}>
+                  {prioOf(oneThingTask)} · {catOf(oneThingTask)}
+                </span>
+              )}
+            </div>
+            {oneThingTask ? (
+              <>
+                <h2 className="focus-task-title">{oneThingTask.task}</h2>
+                <div className="focus-task-actions">
+                  <button type="button" className="add-btn" onClick={() => toggle(oneThingTask)}>
+                    Mark Done
+                  </button>
+                  <button
+                    type="button"
+                    className="filter-btn"
+                    onClick={() => startEdit(oneThingTask)}
+                  >
+                    Edit
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="page-sub" style={{ marginTop: "8px" }}>
+                No active tasks right now. Add one below!
+              </p>
+            )}
+          </div>
+
+          <div className="card">
+            <p className="card-title">Today’s Top 3 Priorities</p>
+            {topThreeTasks.length === 0 ? (
+              <p className="page-sub">All active priorities cleared.</p>
+            ) : (
+              <div className="top3-stack">
+                {topThreeTasks.map((t, i) => (
+                  <div key={t._id} className="top3-item">
+                    <span className="top3-rank">#{i + 1}</span>
+                    <span className="top3-text">{t.task}</span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Complete"
+                      onClick={() => toggle(t)}
+                    >
+                      ✓
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card">
+            <p className="card-title">Scheduled &amp; Deadlines</p>
+            {upcomingDeadlines.length === 0 ? (
+              <p className="page-sub">No upcoming due dates set.</p>
+            ) : (
+              <div className="schedule-stack">
+                {upcomingDeadlines.map((t) => {
+                  const st = dueStatus(t);
+                  return (
+                    <div key={t._id} className="schedule-item">
+                      <span className={`due due--${st || "plain"}`}>{formatDue(dueKey(t))}</span>
+                      <span className="schedule-item-title">{t.task}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
 
         <section className="overview">
           <div className="card">
@@ -466,10 +588,10 @@ function App() {
           <div className="ai-hub-header">
             <div>
               <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
-                ✦ Hawkins AI Assistant
+                ✦ Hawkins AI &amp; Quick Brain Dump
               </p>
               <small style={{ opacity: 0.75 }}>
-                Type naturally to auto-create a task, or generate your daily priority briefing.
+                Dump a rough thought to parse &amp; create a task, or generate your daily focus plan.
               </small>
             </div>
             <button
@@ -486,7 +608,7 @@ function App() {
             <input
               className="add-input"
               type="text"
-              placeholder='Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
+              placeholder='Brain dump / Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
             />
