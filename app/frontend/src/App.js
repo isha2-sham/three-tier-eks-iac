@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import "./App.css";
+import plannerBg from "./assets/planner-bg.jpg";
 import {
   getTasks,
   addTask,
@@ -11,14 +12,14 @@ import {
 
 const PRIORITIES = ["High", "Medium", "Low"];
 const CATEGORIES = ["Study", "Work", "Personal", "Shopping", "Health", "Travel"];
-const PRIORITY_COLORS = { High: "#ef4444", Medium: "#d97706", Low: "#16a34a" };
+const PRIORITY_COLORS = { High: "#ef4444", Medium: "#f59e0b", Low: "#22c55e" };
 const CATEGORY_COLORS = {
-  Study: "#6366f1",
-  Work: "#0284c7",
-  Personal: "#db2777",
-  Shopping: "#ea580c",
-  Health: "#059669",
-  Travel: "#7c3aed",
+  Study: "#818cf8",
+  Work: "#38bdf8",
+  Personal: "#f472b6",
+  Shopping: "#fb923c",
+  Health: "#34d399",
+  Travel: "#a78bfa",
 };
 const PRIORITY_RANK = { High: 0, Medium: 1, Low: 2 };
 
@@ -41,17 +42,38 @@ const dueStatus = (t) => {
 const formatDue = (k) =>
   new Date(`${k}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
+function Donut({ done, total }) {
+  const r = 38;
+  const c = 2 * Math.PI * r;
+  const pct = total ? done / total : 0;
+  return (
+    <svg viewBox="0 0 100 100" className="donut">
+      <circle cx="50" cy="50" r={r} className="donut-bg" />
+      {pct > 0 && (
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          className="donut-fg"
+          strokeDasharray={`${pct * c} ${c}`}
+          transform="rotate(-90 50 50)"
+        />
+      )}
+      <text x="50" y="56" textAnchor="middle" className="donut-text">
+        {Math.round(pct * 100)}%
+      </text>
+    </svg>
+  );
+}
+
 function BarRow({ label, count, max, color }) {
   return (
-    <div className="bento-bar-row">
-      <span className="bento-bar-label">{label}</span>
-      <div className="bento-bar-track">
-        <div
-          className="bento-bar-fill"
-          style={{ width: `${Math.round((count / max) * 100)}%`, background: color }}
-        />
+    <div className="bar-row">
+      <span className="bar-label">{label}</span>
+      <div className="bar-track">
+        <div className="bar-fill" style={{ width: `${(count / max) * 100}%`, background: color }} />
       </div>
-      <span className="bento-bar-val">{count}</span>
+      <span className="bar-count">{count}</span>
     </div>
   );
 }
@@ -60,7 +82,6 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
 
   const [text, setText] = useState("");
   const [priority, setPriority] = useState("Medium");
@@ -89,9 +110,7 @@ function App() {
   const fetchTasks = async () => {
     try {
       const res = await getTasks();
-      const rows = Array.isArray(res.data) ? res.data : [];
-      setTasks(rows);
-      if (rows.length && !selectedId) setSelectedId(rows[0]._id);
+      setTasks(Array.isArray(res.data) ? res.data : []);
       setError("");
     } catch (err) {
       console.error(err);
@@ -120,7 +139,6 @@ function App() {
         dueDate: parsedDue,
       });
       setTasks((prev) => [...prev, created.data]);
-      if (created.data?._id) setSelectedId(created.data._id);
       setAiPrompt("");
       setError("");
     } catch (err) {
@@ -158,7 +176,6 @@ function App() {
         dueDate: dueDate || null,
       });
       setTasks((prev) => [...prev, res.data]);
-      if (res.data?._id) setSelectedId(res.data._id);
       setText("");
       setDueDate("");
       setError("");
@@ -186,11 +203,7 @@ function App() {
   const remove = async (id) => {
     try {
       await deleteTask(id);
-      setTasks((prev) => {
-        const next = prev.filter((t) => t._id !== id);
-        if (selectedId === id) setSelectedId(next[0]?._id || null);
-        return next;
-      });
+      setTasks((prev) => prev.filter((t) => t._id !== id));
       setError("");
     } catch (err) {
       console.error(err);
@@ -200,7 +213,6 @@ function App() {
 
   const startEdit = (t) => {
     setEditingId(t._id);
-    setSelectedId(t._id);
     setDraft({
       task: t.task,
       priority: prioOf(t),
@@ -265,467 +277,390 @@ function App() {
     return list;
   }, [tasks, activeList, statusFilter, priorityFilter, sortBy, search]);
 
-  const selectedTask =
-    tasks.find((t) => t._id === selectedId) || visible[0] || tasks[0] || null;
-
-  const kpiTiles = [
-    { label: "Total Tasks", value: total, meta: `${CATEGORIES.length} active lists`, tone: "peach" },
-    { label: "Completed", value: completed, meta: `${progress}% completion rate`, tone: "sky" },
-    { label: "Pending", value: pending, meta: "Awaiting completion", tone: "lavender" },
-    { label: "Overdue", value: overdue, meta: "Past due date", tone: "coral" },
-    { label: "Due Today", value: dueToday, meta: "Scheduled for today", tone: "orchid" },
-    { label: "Completion Rate", value: `${progress}%`, meta: `${completed} of ${total} done`, tone: "rose" },
-  ];
-
   return (
-    <div className="lustra-shell">
-      <div className="lustra-window">
-        <header className="lustra-topbar">
-          <div className="lustra-brand">
-            <span className="lustra-logo-mark">✦</span>
-            <span>TaskFlow</span>
+    <div className="app stranger-theme planner-theme" style={{ "--planner-bg": `url(${plannerBg})` }}>
+      <div className="upside-down-spores" aria-hidden="true" />
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-icon">✦</span>
+          <span className="brand-name stranger-title">TASKFLOW</span>
+        </div>
+
+        <div className="stats">
+          <div className="stat-card">
+            <span className="stat-number">{total}</span>
+            <span className="stat-label">Total</span>
           </div>
+          <div className="stat-card stat-card--green">
+            <span className="stat-number">{completed}</span>
+            <span className="stat-label">Completed</span>
+          </div>
+          <div className="stat-card stat-card--amber">
+            <span className="stat-number">{pending}</span>
+            <span className="stat-label">Pending</span>
+          </div>
+          <div className="stat-card stat-card--red">
+            <span className="stat-number">{overdue}</span>
+            <span className="stat-label">Overdue</span>
+          </div>
+        </div>
 
-          <nav className="lustra-nav-tabs" aria-label="Task lists">
-            {["All", ...CATEGORIES].map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={`lustra-tab ${activeList === tab ? "lustra-tab--active" : ""}`}
-                onClick={() => setActiveList(tab)}
-              >
-                {tab === "All" ? "All Tasks" : tab}
-              </button>
-            ))}
-          </nav>
+        <div className="progress-section">
+          <div className="progress-header">
+            <span>Progress</span>
+            <span>{progress}%</span>
+          </div>
+          <div className="progress-bar">
+            <div className="progress-fill" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
 
-          <div className="lustra-date-pill">
-            {new Date().toLocaleDateString("en-US", {
-              weekday: "short",
-              month: "short",
-              day: "numeric",
-            })}
+        <nav className="lists">
+          <p className="legend-title">Lists</p>
+          <button
+            className={`list-btn ${activeList === "All" ? "list-btn--active" : ""}`}
+            onClick={() => setActiveList("All")}
+          >
+            <span className="list-name">All tasks</span>
+            <span className="legend-count">{total}</span>
+          </button>
+          {perCategory.map((c) => (
+            <button
+              key={c.name}
+              className={`list-btn ${activeList === c.name ? "list-btn--active" : ""}`}
+              onClick={() => setActiveList(c.name)}
+            >
+              <span className="legend-dot" style={{ background: CATEGORY_COLORS[c.name] }} />
+              <span className="list-name">{c.name}</span>
+              <span className="legend-count">{c.count}</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <main className="main">
+        <header className="header dashboard-header">
+          <div>
+            <h1 className="page-title stranger-heading">
+              {activeList === "All" ? "All Tasks" : `${activeList} List`}
+            </h1>
+            <p className="page-sub">
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </p>
+          </div>
+          <div className="header-summary-strip">
+            <span className="header-chip">
+              <b>{visible.length}</b> shown
+            </span>
+            <span className="header-chip header-chip--warn">
+              <b>{dueToday}</b> due today
+            </span>
+            <span className="header-chip header-chip--danger">
+              <b>{overdue}</b> overdue
+            </span>
           </div>
         </header>
 
-        {error && <div className="lustra-error">{error}</div>}
+        {error && <div className="error-banner">{error}</div>}
 
-        <div className="lustra-bento-grid">
-          <div className="lustra-left-col">
-            <section className="bento-panel">
-              <div className="bento-panel-head">
-                <h2 className="bento-heading">
-                  <span className="bento-badge-icon">⊞</span>
-                  Task Summary
-                </h2>
-                <span className="bento-subnote">Live MongoDB metrics</span>
+        <div className="planner-columns">
+          <section className="tasks-column">
+            <div className="toolbar">
+              <div className="filters">
+                {["All", "Active", "Completed", "Overdue"].map((f) => (
+                  <button
+                    key={f}
+                    className={`filter-btn ${statusFilter === f ? "filter-btn--active" : ""}`}
+                    onClick={() => setStatusFilter(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+              <div className="toolbar-right">
+                <input
+                  className="search-input"
+                  type="text"
+                  placeholder="Search tasks..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <select
+                  className="small-select"
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value)}
+                >
+                  <option value="All">All priorities</option>
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="small-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                >
+                  <option value="Newest">Sort: Newest</option>
+                  <option value="Due date">Sort: Due date</option>
+                  <option value="Priority">Sort: Priority</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="task-list">
+              {loading ? (
+                <div className="empty">Loading tasks...</div>
+              ) : visible.length === 0 ? (
+                <div className="empty">
+                  <span className="empty-icon">📋</span>
+                  <p>{total === 0 ? "No tasks yet. Add one on the right!" : "No tasks match your filters."}</p>
+                </div>
+              ) : (
+                visible.map((t) => {
+                  if (t._id === editingId) {
+                    return (
+                      <div key={t._id} className="task-card task-card--edit">
+                        <div
+                          className="task-priority-bar"
+                          style={{ background: PRIORITY_COLORS[draft.priority] }}
+                        />
+                        <div className="edit-grid">
+                          <input
+                            className="add-input"
+                            value={draft.task}
+                            onChange={(e) => setDraft({ ...draft, task: e.target.value })}
+                          />
+                          <select
+                            className="priority-select"
+                            value={draft.category}
+                            onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                          >
+                            {CATEGORIES.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            className="priority-select"
+                            value={draft.priority}
+                            onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
+                          >
+                            {PRIORITIES.map((p) => (
+                              <option key={p} value={p}>
+                                {p}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="date"
+                            className="date-input"
+                            value={draft.dueDate}
+                            onChange={(e) => setDraft({ ...draft, dueDate: e.target.value })}
+                          />
+                          <button className="btn-save" onClick={saveEdit}>
+                            Save
+                          </button>
+                          <button className="btn-cancel" onClick={() => setEditingId(null)}>
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  const status = dueStatus(t);
+                  const dk = dueKey(t);
+                  let dueLabel = null;
+                  if (dk) {
+                    if (status === "overdue") dueLabel = `Overdue · ${formatDue(dk)}`;
+                    else if (status === "today") dueLabel = "Due today";
+                    else dueLabel = `Due ${formatDue(dk)}`;
+                  }
+                  const pc = PRIORITY_COLORS[prioOf(t)];
+                  const cc = CATEGORY_COLORS[catOf(t)];
+
+                  return (
+                    <div
+                      key={t._id}
+                      className={`task-card ${t.completed ? "task-card--done" : ""}`}
+                    >
+                      <div className="task-priority-bar" style={{ background: pc }} />
+                      <input
+                        type="checkbox"
+                        className="task-check"
+                        checked={!!t.completed}
+                        onChange={() => toggle(t)}
+                      />
+                      <div className="task-content">
+                        <p className="task-text">{t.task}</p>
+                        <div className="task-meta">
+                          <span className="task-badge" style={{ background: `${pc}20`, color: pc }}>
+                            {prioOf(t)}
+                          </span>
+                          <span className="task-badge" style={{ background: `${cc}20`, color: cc }}>
+                            {catOf(t)}
+                          </span>
+                          {dueLabel && <span className={`due due--${status || "plain"}`}>{dueLabel}</span>}
+                        </div>
+                      </div>
+                      <div className="task-actions">
+                        <button className="icon-btn" title="Edit" onClick={() => startEdit(t)}>
+                          ✎
+                        </button>
+                        <button className="delete-btn" title="Delete" onClick={() => remove(t._id)}>
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
+
+          <aside className="planner-right-panel">
+            <section className="overview planner-overview-stack">
+              <div className="card">
+                <p className="card-title">Completion</p>
+                <div className="donut-wrap">
+                  <Donut done={completed} total={total} />
+                  <div className="donut-legend">
+                    <div>
+                      <b>{completed}</b> of <b>{total}</b> done
+                    </div>
+                    <div>
+                      <b>{overdue}</b> overdue
+                    </div>
+                    <div>
+                      <b>{dueToday}</b> due today
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="kpi-six-grid">
-                {kpiTiles.map((tile) => (
-                  <div key={tile.label} className={`kpi-tile kpi-tile--${tile.tone}`}>
-                    <span className="kpi-title">{tile.label}</span>
-                    <strong className="kpi-number">{tile.value}</strong>
-                    <span className="kpi-sub">{tile.meta}</span>
-                  </div>
+              <div className="card">
+                <p className="card-title">By list</p>
+                {perCategory.map((c) => (
+                  <BarRow
+                    key={c.name}
+                    label={c.name}
+                    count={c.count}
+                    max={maxCat}
+                    color={CATEGORY_COLORS[c.name]}
+                  />
+                ))}
+              </div>
+
+              <div className="card">
+                <p className="card-title">By priority</p>
+                {perPriority.map((p) => (
+                  <BarRow
+                    key={p.name}
+                    label={p.name}
+                    count={p.count}
+                    max={maxPrio}
+                    color={PRIORITY_COLORS[p.name]}
+                  />
                 ))}
               </div>
             </section>
 
-            <div className="bento-two-subgrid">
-              <section className="bento-panel">
-                <div className="bento-panel-head">
-                  <h2 className="bento-heading">
-                    <span className="bento-badge-icon">▤</span>
-                    Distribution &amp; Progress
-                  </h2>
-                  <span className="bento-subnote">{progress}% done</span>
+            <section className="card ai-hub-card">
+              <div className="ai-hub-header">
+                <div>
+                  <p className="card-title ai-card-heading">
+                    ✦ Hawkins AI Assistant
+                  </p>
+                  <small className="panel-hint">
+                    Type naturally to auto-create a task, or generate your daily priority briefing.
+                  </small>
                 </div>
-
-                <div className="progress-track-wrap">
-                  <div className="progress-labels">
-                    <span>Overall Progress</span>
-                    <span>{progress}%</span>
-                  </div>
-                  <div className="bento-progress-bar">
-                    <div className="bento-progress-fill" style={{ width: `${progress}%` }} />
-                  </div>
-                </div>
-
-                <div className="breakdown-split">
-                  <div>
-                    <div className="mini-group-title">By List</div>
-                    {perCategory.map((c) => (
-                      <BarRow
-                        key={c.name}
-                        label={c.name}
-                        count={c.count}
-                        max={maxCat}
-                        color={CATEGORY_COLORS[c.name]}
-                      />
-                    ))}
-                  </div>
-                  <div>
-                    <div className="mini-group-title">By Priority</div>
-                    {perPriority.map((p) => (
-                      <BarRow
-                        key={p.name}
-                        label={p.name}
-                        count={p.count}
-                        max={maxPrio}
-                        color={PRIORITY_COLORS[p.name]}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </section>
-
-              <section className="bento-panel">
-                <div className="bento-panel-head">
-                  <h2 className="bento-heading">
-                    <span className="bento-badge-icon">☑</span>
-                    Task Checklist ({visible.length})
-                  </h2>
-                </div>
-
-                <div className="bento-filter-bar">
-                  <div className="bento-status-pills">
-                    {["All", "Active", "Completed", "Overdue"].map((f) => (
-                      <button
-                        key={f}
-                        type="button"
-                        className={`bento-pill ${statusFilter === f ? "bento-pill--active" : ""}`}
-                        onClick={() => setStatusFilter(f)}
-                      >
-                        {f}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="bento-search-row">
-                    <input
-                      className="bento-input"
-                      type="text"
-                      placeholder="Search tasks..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                    <select
-                      className="bento-select"
-                      value={priorityFilter}
-                      onChange={(e) => setPriorityFilter(e.target.value)}
-                    >
-                      <option value="All">Priority</option>
-                      {PRIORITIES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      className="bento-select"
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                    >
-                      <option value="Newest">Newest</option>
-                      <option value="Due date">Due Date</option>
-                      <option value="Priority">Priority</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="bento-task-list">
-                  {loading ? (
-                    <div className="bento-empty">Loading tasks...</div>
-                  ) : visible.length === 0 ? (
-                    <div className="bento-empty">No tasks match the active filter.</div>
-                  ) : (
-                    visible.map((t) => {
-                      const isSelected = selectedTask && selectedTask._id === t._id;
-                      const status = dueStatus(t);
-                      const dk = dueKey(t);
-                      const pc = PRIORITY_COLORS[prioOf(t)];
-                      const cc = CATEGORY_COLORS[catOf(t)];
-
-                      if (t._id === editingId) {
-                        return (
-                          <div key={t._id} className="bento-row bento-row--edit">
-                            <input
-                              className="bento-input"
-                              value={draft.task}
-                              onChange={(e) => setDraft({ ...draft, task: e.target.value })}
-                            />
-                            <div className="bento-edit-controls">
-                              <select
-                                className="bento-select"
-                                value={draft.category}
-                                onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                              >
-                                {CATEGORIES.map((c) => (
-                                  <option key={c} value={c}>
-                                    {c}
-                                  </option>
-                                ))}
-                              </select>
-                              <select
-                                className="bento-select"
-                                value={draft.priority}
-                                onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
-                              >
-                                {PRIORITIES.map((p) => (
-                                  <option key={p} value={p}>
-                                    {p}
-                                  </option>
-                                ))}
-                              </select>
-                              <input
-                                type="date"
-                                className="bento-input"
-                                value={draft.dueDate}
-                                onChange={(e) => setDraft({ ...draft, dueDate: e.target.value })}
-                              />
-                              <button type="button" className="bento-btn-primary" onClick={saveEdit}>
-                                Save
-                              </button>
-                              <button
-                                type="button"
-                                className="bento-btn-ghost"
-                                onClick={() => setEditingId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <div
-                          key={t._id}
-                          onClick={() => setSelectedId(t._id)}
-                          className={`bento-row ${isSelected ? "bento-row--selected" : ""} ${
-                            t.completed ? "bento-row--done" : ""
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            className="bento-check"
-                            checked={!!t.completed}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={() => toggle(t)}
-                          />
-                          <div className="bento-row-main">
-                            <div className="bento-row-title">{t.task}</div>
-                            <div className="bento-row-sub">
-                              {dk
-                                ? status === "overdue"
-                                  ? `Overdue · ${formatDue(dk)}`
-                                  : status === "today"
-                                  ? "Due today"
-                                  : `Due ${formatDue(dk)}`
-                                : "No due date"}
-                            </div>
-                          </div>
-                          <span
-                            className="bento-tag"
-                            style={{ background: `${cc}18`, color: cc }}
-                          >
-                            {catOf(t)}
-                          </span>
-                          <span
-                            className="bento-tag"
-                            style={{ background: `${pc}18`, color: pc }}
-                          >
-                            {prioOf(t)}
-                          </span>
-                          <div className="bento-row-actions" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              className="bento-mini-btn"
-                              title="Edit"
-                              onClick={() => startEdit(t)}
-                            >
-                              ✎
-                            </button>
-                            <button
-                              type="button"
-                              className="bento-mini-btn bento-mini-btn--del"
-                              title="Delete"
-                              onClick={() => remove(t._id)}
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </section>
-            </div>
-          </div>
-
-          <aside className="lustra-right-col">
-            <section className="bento-panel ai-spotlight-card">
-              <div className="bento-panel-head">
-                <h2 className="bento-heading">
-                  <span className="bento-badge-icon">✦</span>
-                  Hawkins AI Assistant
-                </h2>
                 <button
                   type="button"
-                  className="bento-btn-primary"
+                  className="add-btn stranger-btn-outline"
                   onClick={handleGeneratePlan}
                   disabled={planning}
                 >
-                  {planning ? "Planning..." : "Focus Plan"}
+                  {planning ? "Scanning..." : "Generate Focus Plan"}
                 </button>
               </div>
-              <p className="bento-card-desc">
-                Parse natural language into structured tasks or generate today&apos;s priority brief.
-              </p>
 
-              <form className="bento-inline-form" onSubmit={handleAiSmartAdd}>
+              <form className="ai-smart-form" onSubmit={handleAiSmartAdd}>
                 <input
-                  className="bento-input"
+                  className="add-input"
                   type="text"
-                  placeholder='e.g. "Submit DBMS assignment tomorrow, high priority"'
+                  placeholder='Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
                   value={aiPrompt}
                   onChange={(e) => setAiPrompt(e.target.value)}
                 />
-                <button type="submit" className="bento-btn-primary" disabled={parsing}>
-                  {parsing ? "Adding..." : "Smart Add"}
+                <button className="add-btn" type="submit" disabled={parsing}>
+                  {parsing ? "Adding..." : "AI Smart Add"}
                 </button>
               </form>
 
               {aiPlan && (
-                <div className="bento-plan-box">
+                <div className="ai-plan-output">
                   <pre>{aiPlan}</pre>
-                  {aiSource && <small>Source: {aiSource}</small>}
+                  {aiSource && <small className="ai-source-label">Source: {aiSource}</small>}
                 </div>
               )}
             </section>
 
-            <section className="bento-panel">
-              <div className="bento-panel-head">
-                <h2 className="bento-heading">
-                  <span className="bento-badge-icon">＋</span>
-                  New Task
-                </h2>
+            <form className="card manual-add-card" onSubmit={handleAdd}>
+              <p className="card-title manual-card-heading">Manual Task Entry</p>
+              <input
+                className="add-input"
+                type="text"
+                placeholder="Manual add: What needs to be done?"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <div className="manual-controls-row">
+                <select
+                  className="priority-select"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="priority-select"
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value)}
+                >
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
               </div>
-
-              <form className="bento-manual-form" onSubmit={handleAdd}>
+              <div className="manual-submit-row">
                 <input
-                  className="bento-input"
-                  type="text"
-                  placeholder="Task title..."
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  type="date"
+                  className="date-input"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
                 />
-                <div className="bento-two-inputs">
-                  <select
-                    className="bento-select"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
-                    {CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="bento-select"
-                    value={priority}
-                    onChange={(e) => setPriority(e.target.value)}
-                  >
-                    {PRIORITIES.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="bento-two-inputs">
-                  <input
-                    type="date"
-                    className="bento-input"
-                    value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                  />
-                  <button type="submit" className="bento-btn-primary">
-                    Add Task
-                  </button>
-                </div>
-              </form>
-            </section>
-
-            <section className="bento-panel">
-              <div className="bento-panel-head">
-                <h2 className="bento-heading">
-                  <span className="bento-badge-icon">ⓘ</span>
-                  Detailed Information
-                </h2>
+                <button className="add-btn" type="submit">
+                  Add Task
+                </button>
               </div>
-
-              {selectedTask ? (
-                <div className="detail-list">
-                  <div className="detail-row">
-                    <span>Task</span>
-                    <strong>{selectedTask.task}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>List</span>
-                    <strong>{catOf(selectedTask)}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Priority</span>
-                    <strong>{prioOf(selectedTask)}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Due Date</span>
-                    <strong>{dueKey(selectedTask) || "Not set"}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Status</span>
-                    <strong>
-                      {selectedTask.completed
-                        ? "Completed"
-                        : dueStatus(selectedTask) === "overdue"
-                        ? "Overdue"
-                        : "Active"}
-                    </strong>
-                  </div>
-                  <div className="detail-actions">
-                    <button
-                      type="button"
-                      className="bento-btn-primary"
-                      onClick={() => toggle(selectedTask)}
-                    >
-                      {selectedTask.completed ? "Mark Active" : "Mark Done"}
-                    </button>
-                    <button
-                      type="button"
-                      className="bento-btn-ghost"
-                      onClick={() => startEdit(selectedTask)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="bento-btn-danger"
-                      onClick={() => remove(selectedTask._id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <p className="bento-empty">Select a task to inspect details.</p>
-              )}
-            </section>
+            </form>
           </aside>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
