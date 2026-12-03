@@ -5,7 +5,7 @@
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #0d0d14;
+  background: #0b0c12;
   color: #f3f4f6;
 }
 
@@ -13,17 +13,69 @@ body {
   display: flex;
   min-height: 100vh;
   position: relative;
-  background-color: #0d0d14;
+  filter: none;
+  background-color: #0b0c12;
   background-image: var(--planner-bg, none);
   background-size: cover;
   background-position: center;
+  background-attachment: fixed;
 }
 
 .app::before {
   content: "";
   position: fixed;
+  inset: -18px;
+  background-image: var(--planner-bg, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(14px) saturate(1.15) brightness(0.46);
+  transform: scale(1.05);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app::after {
+  content: "";
+  position: fixed;
   inset: 0;
-  background: rgba(11, 11, 18, 0.84);
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 69, 28, 0.24), transparent 46%),
+    radial-gradient(circle at 82% 24%, rgba(29, 78, 216, 0.22), transparent 48%),
+    radial-gradient(circle at 52% 35%, rgba(185, 28, 28, 0.14), transparent 55%),
+    linear-gradient(180deg, rgba(11, 10, 16, 0.62) 0%, rgba(7, 8, 13, 0.88) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app.mood--dusk::after {
+  background:
+    radial-gradient(circle at 78% 16%, rgba(99, 102, 241, 0.16), transparent 46%),
+    radial-gradient(circle at 22% 82%, rgba(255, 77, 90, 0.14), transparent 52%),
+    linear-gradient(180deg, rgba(13, 15, 23, 0.66) 0%, rgba(9, 10, 16, 0.88) 100%);
+}
+
+.app.mood--crimson::after {
+  background:
+    radial-gradient(circle at 20% 22%, rgba(255, 69, 28, 0.26), transparent 48%),
+    radial-gradient(circle at 78% 24%, rgba(190, 24, 93, 0.14), transparent 52%),
+    linear-gradient(180deg, rgba(17, 11, 15, 0.66) 0%, rgba(10, 8, 12, 0.88) 100%);
+}
+
+.app.mood--midnight::after {
+  background:
+    radial-gradient(circle at 78% 20%, rgba(29, 78, 216, 0.24), transparent 48%),
+    radial-gradient(circle at 22% 80%, rgba(56, 189, 248, 0.12), transparent 52%),
+    linear-gradient(180deg, rgba(10, 13, 22, 0.68) 0%, rgba(7, 9, 16, 0.90) 100%);
+}
+
+.ambient-grid {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at 60% 25%, black 25%, transparent 80%);
   pointer-events: none;
   z-index: 0;
 }
@@ -41,8 +93,10 @@ body {
 .sidebar {
   width: 260px;
   flex-shrink: 0;
-  background: rgba(17, 17, 27, 0.92);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(20, 22, 31, 0.68);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
   padding: 20px 16px;
   display: flex;
   flex-direction: column;
@@ -89,6 +143,7 @@ body {
 .stat-number {
   font-size: 1.2rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-label {
@@ -106,6 +161,7 @@ body {
   font-size: 0.8rem;
   color: #9ca3af;
   margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 .progress-bar {
@@ -174,16 +230,26 @@ body {
 .legend-count {
   font-size: 0.78rem;
   color: #9ca3af;
+  font-variant-numeric: tabular-nums;
 }
 
 .main {
   flex: 1;
   min-width: 0;
+  max-width: 1280px;
   padding: 24px 28px 40px;
 }
 
 .header {
   margin-bottom: 18px;
+}
+
+.top-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .page-title {
@@ -196,6 +262,32 @@ body {
   margin: 4px 0 0;
   color: #9ca3af;
   font-size: 0.88rem;
+}
+
+.mood-switcher {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(20, 22, 31, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+}
+
+.mood-btn {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.mood-btn--active {
+  background: rgba(255, 77, 90, 0.24);
+  color: #ffffff;
 }
 
 .error-banner {
@@ -211,8 +303,8 @@ body {
 .overview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 @media (max-width: 900px) {
@@ -222,10 +314,13 @@ body {
 }
 
 .card {
-  background: rgba(22, 22, 34, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(24, 26, 38, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
   padding: 14px 16px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
 }
 
 .card-title {
@@ -266,6 +361,7 @@ body {
   fill: #f9fafb;
   font-size: 20px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .donut-legend {
@@ -302,10 +398,11 @@ body {
 .bar-count {
   text-align: right;
   color: #9ca3af;
+  font-variant-numeric: tabular-nums;
 }
 
 .ai-hub-card {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .ai-hub-header {
@@ -322,6 +419,25 @@ body {
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ai-plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.76rem;
+  color: #9ca3af;
+}
+
+.ai-clear-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f3f4f6;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  cursor: pointer;
 }
 
 .ai-plan-output pre {
@@ -344,7 +460,8 @@ body {
 .date-input,
 .search-input,
 .small-select {
-  background: rgba(15, 15, 25, 0.9);
+  background: rgba(15, 17, 26, 0.78);
+  backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #f3f4f6;
   border-radius: 8px;
@@ -411,6 +528,11 @@ body {
   font-weight: 600;
 }
 
+.clear-done-btn {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
 .toolbar-right {
   display: flex;
   gap: 8px;
@@ -426,11 +548,14 @@ body {
 .task-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: rgba(22, 22, 34, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  gap: 10px;
+  background: rgba(24, 26, 38, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
-  padding: 11px 14px;
+  padding: 10px 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
 }
 
 .task-card--done .task-text {
@@ -492,6 +617,13 @@ body {
   font-weight: 600;
 }
 
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .icon-btn,
 .delete-btn {
   background: transparent;
@@ -546,255 +678,4 @@ body {
   font-size: 1.8rem;
   display: block;
   margin-bottom: 6px;
-}
-
-/* --- Final Polish: Rhythm, AI Hub Alignment & Crisp Task Rows --- */
-.sidebar {
-  background: rgba(20, 22, 31, 0.66);
-}
-
-.main {
-  max-width: 1280px;
-}
-
-.overview {
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.ai-hub-card {
-  margin-bottom: 14px;
-}
-
-.ai-smart-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.ai-smart-row .add-input {
-  flex: 1;
-  min-width: 0;
-}
-
-.ai-plan-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-  font-size: 0.74rem;
-  color: #9ca3af;
-}
-
-.ai-clear-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #e5e7eb;
-  border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.task-card {
-  padding: 10px 14px;
-  gap: 10px;
-}
-
-.task-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.stat-number,
-.bar-count,
-.legend-count,
-.donut-text,
-.progress-header span:last-child {
-  font-variant-numeric: tabular-nums;
-}
-
-/* --- Enhanced Atmospheric Background & Extra Productivity Features --- */
-.ambient-grid {
-  position: fixed;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: radial-gradient(circle at 60% 25%, black 25%, transparent 80%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.app.mood--dusk::after {
-  background:
-    radial-gradient(circle at 80% 15%, rgba(99, 102, 241, 0.16), transparent 45%),
-    radial-gradient(circle at 20% 80%, rgba(255, 77, 90, 0.12), transparent 50%),
-    linear-gradient(180deg, rgba(15, 17, 26, 0.48) 0%, rgba(10, 11, 18, 0.76) 100%);
-}
-
-.app.mood--crimson::after {
-  background:
-    radial-gradient(circle at 75% 18%, rgba(255, 77, 90, 0.22), transparent 48%),
-    radial-gradient(circle at 25% 85%, rgba(225, 29, 72, 0.14), transparent 52%),
-    linear-gradient(180deg, rgba(20, 12, 16, 0.52) 0%, rgba(12, 9, 13, 0.78) 100%);
-}
-
-.app.mood--midnight::after {
-  background:
-    radial-gradient(circle at 75% 20%, rgba(56, 189, 248, 0.14), transparent 45%),
-    radial-gradient(circle at 18% 78%, rgba(129, 140, 248, 0.14), transparent 50%),
-    linear-gradient(180deg, rgba(10, 14, 24, 0.55) 0%, rgba(7, 10, 18, 0.82) 100%);
-}
-
-.top-header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.mood-switcher {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: rgba(20, 22, 31, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px);
-}
-
-.mood-btn {
-  border: none;
-  background: transparent;
-  color: #cbd5e1;
-  font-size: 0.76rem;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.mood-btn--active {
-  background: rgba(255, 77, 90, 0.24);
-  color: #ffffff;
-}
-
-.ai-plan-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-  font-size: 0.76rem;
-  color: #9ca3af;
-}
-
-.ai-clear-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f3f4f6;
-  border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 0.72rem;
-  cursor: pointer;
-}
-
-.clear-done-btn {
-  border-color: rgba(239, 68, 68, 0.4);
-  color: #fca5a5;
-}
-
-.task-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-/* --- Cohesive Deep Dark Background Matching Glass Cards & Moods --- */
-.app,
-.app::before {
-  background-color: #0e1017 !important;
-  filter: blur(14px) saturate(0.95) brightness(0.42) !important;
-}
-
-.app.mood--dusk::after {
-  background:
-    radial-gradient(circle at 78% 16%, rgba(99, 102, 241, 0.14), transparent 46%),
-    radial-gradient(circle at 22% 82%, rgba(255, 77, 90, 0.09), transparent 52%),
-    linear-gradient(180deg, rgba(13, 15, 23, 0.68) 0%, rgba(9, 10, 16, 0.88) 100%) !important;
-}
-
-.app.mood--crimson::after {
-  background:
-    radial-gradient(circle at 76% 18%, rgba(255, 77, 90, 0.17), transparent 48%),
-    radial-gradient(circle at 24% 84%, rgba(190, 24, 93, 0.11), transparent 54%),
-    linear-gradient(180deg, rgba(17, 11, 15, 0.72) 0%, rgba(10, 8, 12, 0.90) 100%) !important;
-}
-
-.app.mood--midnight::after {
-  background:
-    radial-gradient(circle at 76% 20%, rgba(56, 189, 248, 0.12), transparent 46%),
-    radial-gradient(circle at 20% 80%, rgba(129, 140, 248, 0.12), transparent 52%),
-    linear-gradient(180deg, rgba(10, 13, 22, 0.74) 0%, rgba(7, 9, 16, 0.92) 100%) !important;
-}
-
-/* --- Hawkins Storm Palette Shades (Crimson Ember · Storm Shadow · Deep Indigo) --- */
-.app,
-.app::before {
-  background-color: #0b0c12 !important;
-  filter: blur(14px) saturate(1.15) brightness(0.46) !important;
-}
-
-.app::after,
-.app.mood--dusk::after,
-.app.mood--crimson::after,
-.app.mood--midnight::after {
-  background:
-    radial-gradient(circle at 18% 22%, rgba(255, 69, 28, 0.24), transparent 46%),
-    radial-gradient(circle at 82% 24%, rgba(29, 78, 216, 0.22), transparent 48%),
-    radial-gradient(circle at 52% 35%, rgba(185, 28, 28, 0.14), transparent 55%),
-    linear-gradient(180deg, rgba(11, 10, 16, 0.62) 0%, rgba(7, 8, 13, 0.88) 100%) !important;
-}
-
-/* --- Cohesive Deep Dark Background Matching Glass Cards & Moods --- */
-.app,
-.app::before {
-  background-color: #0e1017 !important;
-  filter: blur(14px) saturate(0.95) brightness(0.42) !important;
-}
-
-.app.mood--dusk::after {
-  background:
-    radial-gradient(circle at 78% 16%, rgba(99, 102, 241, 0.14), transparent 46%),
-    radial-gradient(circle at 22% 82%, rgba(255, 77, 90, 0.09), transparent 52%),
-    linear-gradient(180deg, rgba(13, 15, 23, 0.68) 0%, rgba(9, 10, 16, 0.88) 100%) !important;
-}
-
-.app.mood--crimson::after {
-  background:
-    radial-gradient(circle at 76% 18%, rgba(255, 77, 90, 0.17), transparent 48%),
-    radial-gradient(circle at 24% 84%, rgba(190, 24, 93, 0.11), transparent 54%),
-    linear-gradient(180deg, rgba(17, 11, 15, 0.72) 0%, rgba(10, 8, 12, 0.90) 100%) !important;
-}
-
-.app.mood--midnight::after {
-  background:
-    radial-gradient(circle at 76% 20%, rgba(56, 189, 248, 0.12), transparent 46%),
-    radial-gradient(circle at 20% 80%, rgba(129, 140, 248, 0.12), transparent 52%),
-    linear-gradient(180deg, rgba(10, 13, 22, 0.74) 0%, rgba(7, 9, 16, 0.92) 100%) !important;
-}
-
-/* --- Fix: Keep Foreground Sharp & Blur Only the ::before Background Layer --- */
-.app {
-  filter: none !important;
-  background-color: #0b0c12 !important;
-}
-
-.app::before {
-  filter: blur(14px) saturate(1.15) brightness(0.46) !important;
 }
