@@ -475,3 +475,74 @@ input[type="date"] { color-scheme: dark; }
   gap: 12px;
   grid-template-columns: 1fr;
 }
+
+/* --- Split Planner Layout (Left Controls + Right Task Sheet) --- */
+.planner-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .planner-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.planner-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.planner-left .overview,
+.planner-left .ai-hub-card,
+.planner-left .add-form,
+.planner-left .toolbar {
+  margin-bottom: 0;
+}
+
+.task-sheet {
+  position: sticky;
+  top: 16px;
+  background: rgba(18, 15, 22, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: inset 3px 0 0 rgba(255, 77, 90, 0.45);
+}
+
+.sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.sheet-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+.sheet-meta {
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+.sheet-row {
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.sheet-num {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: #9ca3af;
+  min-width: 24px;
+}

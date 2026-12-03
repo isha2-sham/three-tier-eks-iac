@@ -354,8 +354,134 @@ function App() {
 
         {error && <div className="error-banner">{error}</div>}
 
-        <div className="planner-columns">
-          <section className="tasks-column">
+        <div className="planner-split">
+          <section className="planner-left">
+            <section className="overview">
+              <div className="card">
+                <p className="card-title">Completion</p>
+                <div className="donut-wrap">
+                  <Donut done={completed} total={total} />
+                  <div className="donut-legend">
+                    <div>
+                      <b>{completed}</b> of <b>{total}</b> done
+                    </div>
+                    <div>
+                      <b>{overdue}</b> overdue
+                    </div>
+                    <div>
+                      <b>{dueToday}</b> due today
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="card">
+                <p className="card-title">By list</p>
+                {perCategory.map((c) => (
+                  <BarRow
+                    key={c.name}
+                    label={c.name}
+                    count={c.count}
+                    max={maxCat}
+                    color={CATEGORY_COLORS[c.name]}
+                  />
+                ))}
+              </div>
+              <div className="card">
+                <p className="card-title">By priority</p>
+                {perPriority.map((p) => (
+                  <BarRow
+                    key={p.name}
+                    label={p.name}
+                    count={p.count}
+                    max={maxPrio}
+                    color={PRIORITY_COLORS[p.name]}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="card ai-hub-card">
+              <div className="ai-hub-header">
+                <div>
+                  <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
+                    ✦ Hawkins AI Assistant
+                  </p>
+                  <small style={{ opacity: 0.75 }}>
+                    Type naturally to auto-create a task, or generate your daily priority briefing.
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="add-btn stranger-btn-outline"
+                  onClick={handleGeneratePlan}
+                  disabled={planning}
+                >
+                  {planning ? "Scanning..." : "Generate Focus Plan"}
+                </button>
+              </div>
+
+              <form className="add-form" onSubmit={handleAiSmartAdd} style={{ marginTop: "12px", marginBottom: 0 }}>
+                <input
+                  className="add-input"
+                  type="text"
+                  placeholder='Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                />
+                <button className="add-btn" type="submit" disabled={parsing}>
+                  {parsing ? "Adding..." : "AI Smart Add"}
+                </button>
+              </form>
+
+              {aiPlan && (
+                <div className="ai-plan-output">
+                  <pre>{aiPlan}</pre>
+                  {aiSource && <small style={{ opacity: 0.65 }}>Source: {aiSource}</small>}
+                </div>
+              )}
+            </section>
+
+            <form className="add-form" onSubmit={handleAdd}>
+              <input
+                className="add-input"
+                type="text"
+                placeholder="Manual add: What needs to be done?"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <select
+                className="priority-select"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="priority-select"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="date"
+                className="date-input"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+              <button className="add-btn" type="submit">
+                Add Task
+              </button>
+            </form>
+
             <div className="toolbar">
               <div className="filters">
                 {["All", "Active", "Completed", "Overdue"].map((f) => (
@@ -399,6 +525,15 @@ function App() {
                 </select>
               </div>
             </div>
+          </section>
+
+          <section className="planner-right task-sheet">
+            <div className="sheet-header">
+              <span className="sheet-title">Task Sheet</span>
+              <span className="sheet-meta">
+                Showing {visible.length} of {total}
+              </span>
+            </div>
 
             <div className="task-list">
               {loading ? (
@@ -406,10 +541,10 @@ function App() {
               ) : visible.length === 0 ? (
                 <div className="empty">
                   <span className="empty-icon">📋</span>
-                  <p>{total === 0 ? "No tasks yet. Add one on the right!" : "No tasks match your filters."}</p>
+                  <p>{total === 0 ? "No tasks yet. Add one on the left!" : "No tasks match your filters."}</p>
                 </div>
               ) : (
-                visible.map((t) => {
+                visible.map((t, idx) => {
                   if (t._id === editingId) {
                     return (
                       <div key={t._id} className="task-card task-card--edit">
@@ -476,8 +611,9 @@ function App() {
                   return (
                     <div
                       key={t._id}
-                      className={`task-card ${t.completed ? "task-card--done" : ""}`}
+                      className={`task-card sheet-row ${t.completed ? "task-card--done" : ""}`}
                     >
+                      <span className="sheet-num">{String(idx + 1).padStart(2, "0")}.</span>
                       <div className="task-priority-bar" style={{ background: pc }} />
                       <input
                         type="checkbox"
@@ -509,134 +645,6 @@ function App() {
               )}
             </div>
           </section>
-
-          <aside className="planner-right-panel">
-            <section className="card ai-hub-card">
-              <div className="ai-hub-header">
-                <div>
-                  <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
-                    ✦ Hawkins AI Assistant
-                  </p>
-                  <small style={{ opacity: 0.75 }}>
-                    Type naturally to auto-create a task, or generate your daily priority briefing.
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="add-btn stranger-btn-outline"
-                  onClick={handleGeneratePlan}
-                  disabled={planning}
-                >
-                  {planning ? "Scanning..." : "Generate Focus Plan"}
-                </button>
-              </div>
-
-              <form className="add-form" onSubmit={handleAiSmartAdd} style={{ marginTop: "12px", marginBottom: 0 }}>
-                <input
-                  className="add-input"
-                  type="text"
-                  placeholder='Smart Add: e.g. "Submit DBMS assignment tomorrow, high priority"'
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                />
-                <button className="add-btn" type="submit" disabled={parsing}>
-                  {parsing ? "Adding..." : "AI Smart Add"}
-                </button>
-              </form>
-
-              {aiPlan && (
-                <div className="ai-plan-output">
-                  <pre>{aiPlan}</pre>
-                  {aiSource && <small style={{ opacity: 0.65 }}>Source: {aiSource}</small>}
-                </div>
-              )}
-            </section>
-
-            <form className="card add-form" onSubmit={handleAdd}>
-              <input
-                className="add-input"
-                type="text"
-                placeholder="Manual add: What needs to be done?"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-              <select
-                className="priority-select"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="priority-select"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-              >
-                {PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="date"
-                className="date-input"
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
-              <button className="add-btn" type="submit">
-                Add Task
-              </button>
-            </form>
-
-            <section className="overview planner-overview-stack">
-              <div className="card">
-                <p className="card-title">Completion</p>
-                <div className="donut-wrap">
-                  <Donut done={completed} total={total} />
-                  <div className="donut-legend">
-                    <div>
-                      <b>{completed}</b> of <b>{total}</b> done
-                    </div>
-                    <div>
-                      <b>{overdue}</b> overdue
-                    </div>
-                    <div>
-                      <b>{dueToday}</b> due today
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="card">
-                <p className="card-title">By list</p>
-                {perCategory.map((c) => (
-                  <BarRow
-                    key={c.name}
-                    label={c.name}
-                    count={c.count}
-                    max={maxCat}
-                    color={CATEGORY_COLORS[c.name]}
-                  />
-                ))}
-              </div>
-              <div className="card">
-                <p className="card-title">By priority</p>
-                {perPriority.map((p) => (
-                  <BarRow
-                    key={p.name}
-                    label={p.name}
-                    count={p.count}
-                    max={maxPrio}
-                    color={PRIORITY_COLORS[p.name]}
-                  />
-                ))}
-              </div>
-            </section>
-          </aside>
         </div>
       </main>
     </div>
