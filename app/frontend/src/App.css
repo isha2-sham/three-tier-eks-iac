@@ -547,3 +547,71 @@ body {
   display: block;
   margin-bottom: 6px;
 }
+
+/* --- Final Polish: Rhythm, AI Hub Alignment & Crisp Task Rows --- */
+.sidebar {
+  background: rgba(20, 22, 31, 0.66);
+}
+
+.main {
+  max-width: 1280px;
+}
+
+.overview {
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ai-hub-card {
+  margin-bottom: 14px;
+}
+
+.ai-smart-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ai-smart-row .add-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.74rem;
+  color: #9ca3af;
+}
+
+.ai-clear-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e5e7eb;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.task-card {
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.stat-number,
+.bar-count,
+.legend-count,
+.donut-text,
+.progress-header span:last-child {
+  font-variant-numeric: tabular-nums;
+}
