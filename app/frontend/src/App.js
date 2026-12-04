@@ -1,6 +1,20 @@
 import React, { useState, useEffect, useMemo } from "react";
 import "./App.css";
 import plannerBg from "./assets/planner-bg.jpg";
+import LoginPage from "./components/LoginPage";
+import {
+  SparkleIcon,
+  CheckIcon,
+  CopyIcon,
+  EditIcon,
+  TrashIcon,
+  SearchIcon,
+  CalendarIcon,
+  TargetIcon,
+  LogOutIcon,
+  MenuIcon,
+  CloseIcon,
+} from "./components/Icons";
 import {
   getTasks,
   addTask,
@@ -23,6 +37,40 @@ const CATEGORY_COLORS = {
   Travel: "#a78bfa",
 };
 const PRIORITY_RANK = { High: 0, Medium: 1, Low: 2 };
+const AI_EXAMPLES = [
+  "Submit DBMS assignment tomorrow, high priority",
+  "Review sprint PRs today, work",
+  "Pick up groceries this evening, shopping",
+];
+
+const USER_STORAGE_KEY = "taskflow_user";
+const MOOD_STORAGE_KEY = "taskflow_mood";
+
+const readStoredUser = () => {
+  try {
+    const raw =
+      localStorage.getItem(USER_STORAGE_KEY) || sessionStorage.getItem(USER_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const readStoredMood = () => {
+  try {
+    const saved = localStorage.getItem(MOOD_STORAGE_KEY);
+    return BG_MOODS.includes(saved) ? saved : "dusk";
+  } catch {
+    return "dusk";
+  }
+};
+
+const getInitials = (name = "") => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "TF";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
 
 const catOf = (t) => t.category || "Personal";
 const prioOf = (t) => t.priority || "Medium";
@@ -80,10 +128,13 @@ function BarRow({ label, count, max, color }) {
 }
 
 function App() {
+  const [user, setUser] = useState(readStoredUser);
+  const [bgMood, setBgMood] = useState(readStoredMood);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [bgMood, setBgMood] = useState("dusk");
   const [bareMinimum, setBareMinimum] = useState(false);
 
   const [text, setText] = useState("");
@@ -96,6 +147,7 @@ function App() {
   const [aiPlan, setAiPlan] = useState("");
   const [aiSource, setAiSource] = useState("");
   const [planning, setPlanning] = useState(false);
+  const [copiedPlan, setCopiedPlan] = useState(false);
 
   const [activeList, setActiveList] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -107,8 +159,44 @@ function App() {
   const [draft, setDraft] = useState({});
 
   useEffect(() => {
-    fetchTasks();
-  }, []);
+    try {
+      localStorage.setItem(MOOD_STORAGE_KEY, bgMood);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [bgMood]);
+
+  useEffect(() => {
+    if (user) {
+      fetchTasks();
+    }
+  }, [user]);
+
+  const handleLogin = (userData, remember) => {
+    try {
+      localStorage.removeItem(USER_STORAGE_KEY);
+      sessionStorage.removeItem(USER_STORAGE_KEY);
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem(USER_STORAGE_KEY, JSON.stringify(userData));
+    } catch {
+      // Ignore storage errors
+    }
+    setLoading(true);
+    setUser(userData);
+  };
+
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem(USER_STORAGE_KEY);
+      sessionStorage.removeItem(USER_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setUser(null);
+    setSidebarOpen(false);
+    setEditingId(null);
+    setError("");
+  };
 
   const fetchTasks = async () => {
     try {
@@ -159,12 +247,24 @@ function App() {
       const res = await getAiPlan({});
       setAiPlan(res.data?.plan || "");
       setAiSource(res.data?.source || "");
+      setCopiedPlan(false);
       setError("");
     } catch (err) {
       console.error(err);
       setError("Could not generate AI focus plan.");
     } finally {
       setPlanning(false);
+    }
+  };
+
+  const handleCopyPlan = async () => {
+    if (!aiPlan) return;
+    try {
+      await navigator.clipboard.writeText(aiPlan);
+      setCopiedPlan(true);
+      setTimeout(() => setCopiedPlan(false), 1800);
+    } catch {
+      // Clipboard API unavailable
     }
   };
 
@@ -356,16 +456,63 @@ function App() {
     return list;
   }, [tasks, activeList, bareMinimum, statusFilter, priorityFilter, sortBy, search]);
 
+  if (!user) {
+    return (
+      <LoginPage
+        onLogin={handleLogin}
+        bgMood={bgMood}
+        onChangeMood={setBgMood}
+        moods={BG_MOODS}
+      />
+    );
+  }
+
+  const selectList = (listName) => {
+    setActiveList(listName);
+    setSidebarOpen(false);
+  };
+
+  const formattedDate = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
   return (
     <div
       className={`app stranger-theme planner-theme mood--${bgMood}`}
       style={{ "--planner-bg": `url(${plannerBg})` }}
     >
       <div className="ambient-grid" aria-hidden="true" />
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-icon">✦</span>
-          <span className="brand-name stranger-title">TASKFLOW</span>
+
+      {sidebarOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside className={`sidebar ${sidebarOpen ? "sidebar--open" : ""}`}>
+        <div className="sidebar-top-row">
+          <div className="brand">
+            <span className="brand-icon-badge">
+              <SparkleIcon size={16} />
+            </span>
+            <div>
+              <span className="brand-name stranger-title">TASKFLOW</span>
+              <span className="brand-sub">Focus &amp; Task Studio</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="sidebar-close-btn"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          >
+            <CloseIcon size={16} />
+          </button>
         </div>
 
         <div className="stats">
@@ -389,28 +536,31 @@ function App() {
 
         <div className="progress-section">
           <div className="progress-header">
-            <span>Progress</span>
-            <span>{progress}%</span>
+            <span>Daily Progress</span>
+            <span className="progress-pct">{progress}%</span>
           </div>
           <div className="progress-bar">
             <div className="progress-fill" style={{ width: `${progress}%` }} />
           </div>
         </div>
 
-        <nav className="lists">
+        <nav className="lists" aria-label="Task lists">
           <p className="legend-title">Lists</p>
           <button
+            type="button"
             className={`list-btn ${activeList === "All" ? "list-btn--active" : ""}`}
-            onClick={() => setActiveList("All")}
+            onClick={() => selectList("All")}
           >
+            <span className="legend-dot" style={{ background: "#ff4d5a" }} />
             <span className="list-name">All tasks</span>
             <span className="legend-count">{total}</span>
           </button>
           {perCategory.map((c) => (
             <button
               key={c.name}
+              type="button"
               className={`list-btn ${activeList === c.name ? "list-btn--active" : ""}`}
-              onClick={() => setActiveList(c.name)}
+              onClick={() => selectList(c.name)}
             >
               <span className="legend-dot" style={{ background: CATEGORY_COLORS[c.name] }} />
               <span className="list-name">{c.name}</span>
@@ -418,30 +568,80 @@ function App() {
             </button>
           ))}
         </nav>
+
+        <div className="sidebar-footer">
+          <div className="user-card">
+            <div className="user-avatar" aria-hidden="true">
+              {getInitials(user.name)}
+            </div>
+            <div className="user-meta">
+              <span className="user-name">{user.name}</span>
+              <span className="user-email">{user.email}</span>
+            </div>
+            <button
+              type="button"
+              className="logout-icon-btn"
+              onClick={handleLogout}
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOutIcon size={15} />
+            </button>
+          </div>
+        </div>
       </aside>
 
       <main className="main">
+        <div className="mobile-bar">
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation"
+          >
+            <MenuIcon size={18} />
+          </button>
+          <div className="brand">
+            <span className="brand-icon-badge">
+              <SparkleIcon size={14} />
+            </span>
+            <span className="brand-name">TASKFLOW</span>
+          </div>
+          <button
+            type="button"
+            className="mobile-logout-btn"
+            onClick={handleLogout}
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <LogOutIcon size={15} />
+          </button>
+        </div>
+
         <header className="header top-header-row">
           <div>
             <h1 className="page-title stranger-heading">
               {activeList === "All" ? "All Tasks" : `${activeList} List`}
             </h1>
             <p className="page-sub">
-              {new Date().toLocaleDateString("en-US", {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
+              Welcome back, <span className="page-sub-user">{user.name}</span> · {formattedDate}
             </p>
           </div>
 
           <div className="header-right-controls">
             <button
               type="button"
-              className={`filter-btn ${bareMinimum ? "filter-btn--active" : ""}`}
+              className={`filter-btn bare-btn ${bareMinimum ? "filter-btn--active" : ""}`}
               onClick={() => setBareMinimum((v) => !v)}
             >
-              {bareMinimum ? "✓ Bare minimum" : "Bare minimum"}
+              {bareMinimum ? (
+                <>
+                  <CheckIcon size={14} />
+                  <span>Bare minimum</span>
+                </>
+              ) : (
+                <span>Bare minimum</span>
+              )}
             </button>
 
             <div className="mood-switcher" role="group" aria-label="Background mood">
@@ -463,12 +663,13 @@ function App() {
 
         <section className="planner-widgets-grid">
           <div className="card focus-spotlight-card">
-            <div className="ai-hub-header">
-              <span className="card-title" style={{ margin: 0, color: "#fda4af" }}>
-                ✦ One Thing Today
+            <div className="card-head-row">
+              <span className="card-title card-title--accent">
+                <TargetIcon size={14} />
+                <span>One Thing Today</span>
               </span>
               {oneThingTask && (
-                <span className="task-badge" style={{ background: "rgba(255,255,255,0.08)", color: "#e5e7eb" }}>
+                <span className="task-badge spotlight-pill">
                   {prioOf(oneThingTask)} · {catOf(oneThingTask)}
                 </span>
               )}
@@ -477,8 +678,13 @@ function App() {
               <>
                 <h2 className="focus-task-title">{oneThingTask.task}</h2>
                 <div className="focus-task-actions">
-                  <button type="button" className="add-btn" onClick={() => toggle(oneThingTask)}>
-                    Mark Done
+                  <button
+                    type="button"
+                    className="add-btn btn-with-icon"
+                    onClick={() => toggle(oneThingTask)}
+                  >
+                    <CheckIcon size={14} />
+                    <span>Mark Done</span>
                   </button>
                   <button
                     type="button"
@@ -490,16 +696,14 @@ function App() {
                 </div>
               </>
             ) : (
-              <p className="page-sub" style={{ marginTop: "8px" }}>
-                No active tasks right now. Add one below!
-              </p>
+              <p className="card-empty-note">No active tasks right now. Add one below!</p>
             )}
           </div>
 
           <div className="card">
             <p className="card-title">Today’s Top 3 Priorities</p>
             {topThreeTasks.length === 0 ? (
-              <p className="page-sub">All active priorities cleared.</p>
+              <p className="card-empty-note">All active priorities cleared.</p>
             ) : (
               <div className="top3-stack">
                 {topThreeTasks.map((t, i) => (
@@ -508,11 +712,12 @@ function App() {
                     <span className="top3-text">{t.task}</span>
                     <button
                       type="button"
-                      className="icon-btn"
+                      className="icon-btn icon-btn--check"
                       title="Complete"
+                      aria-label={`Complete ${t.task}`}
                       onClick={() => toggle(t)}
                     >
-                      ✓
+                      <CheckIcon size={13} />
                     </button>
                   </div>
                 ))}
@@ -521,9 +726,12 @@ function App() {
           </div>
 
           <div className="card">
-            <p className="card-title">Scheduled &amp; Deadlines</p>
+            <p className="card-title card-title--row">
+              <CalendarIcon size={14} />
+              <span>Scheduled &amp; Deadlines</span>
+            </p>
             {upcomingDeadlines.length === 0 ? (
-              <p className="page-sub">No upcoming due dates set.</p>
+              <p className="card-empty-note">No upcoming due dates set.</p>
             ) : (
               <div className="schedule-stack">
                 {upcomingDeadlines.map((t) => {
@@ -587,24 +795,26 @@ function App() {
         <section className="card ai-hub-card">
           <div className="ai-hub-header">
             <div>
-              <p className="card-title" style={{ margin: 0, color: "#ff4d5a" }}>
-                ✦ Hawkins AI &amp; Quick Brain Dump
+              <p className="card-title card-title--accent" style={{ marginBottom: "4px" }}>
+                <SparkleIcon size={14} />
+                <span>Hawkins AI &amp; Quick Brain Dump</span>
               </p>
-              <small style={{ opacity: 0.75 }}>
+              <small className="ai-hub-subtitle">
                 Dump a rough thought to parse &amp; create a task, or generate your daily focus plan.
               </small>
             </div>
             <button
               type="button"
-              className="add-btn stranger-btn-outline"
+              className="add-btn stranger-btn-outline btn-with-icon"
               onClick={handleGeneratePlan}
               disabled={planning}
             >
-              {planning ? "Scanning..." : "Generate Focus Plan"}
+              <SparkleIcon size={14} />
+              <span>{planning ? "Scanning..." : "Generate Focus Plan"}</span>
             </button>
           </div>
 
-          <form className="add-form" onSubmit={handleAiSmartAdd} style={{ marginTop: "12px", marginBottom: 0 }}>
+          <form className="add-form ai-add-form" onSubmit={handleAiSmartAdd}>
             <input
               className="add-input"
               type="text"
@@ -617,65 +827,90 @@ function App() {
             </button>
           </form>
 
+          <div className="ai-examples">
+            <span className="ai-examples-label">Try:</span>
+            {AI_EXAMPLES.map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                className="ai-chip"
+                onClick={() => setAiPrompt(sample)}
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
+
           {aiPlan && (
             <div className="ai-plan-output">
               <div className="ai-plan-top">
                 <span>{aiSource ? `Source: ${aiSource}` : "Focus Plan"}</span>
-                <button type="button" className="ai-clear-btn" onClick={() => setAiPlan("")}>
-                  Dismiss
-                </button>
+                <div className="ai-plan-actions">
+                  <button type="button" className="ai-clear-btn" onClick={handleCopyPlan}>
+                    {copiedPlan ? "Copied" : "Copy"}
+                  </button>
+                  <button type="button" className="ai-clear-btn" onClick={() => setAiPlan("")}>
+                    Dismiss
+                  </button>
+                </div>
               </div>
               <pre>{aiPlan}</pre>
             </div>
           )}
         </section>
 
-        <form className="add-form" onSubmit={handleAdd}>
-          <input
-            className="add-input"
-            type="text"
-            placeholder="Manual add: What needs to be done?"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <select
-            className="priority-select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            className="priority-select"
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-          >
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-          <input
-            type="date"
-            className="date-input"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-          />
-          <button className="add-btn" type="submit">
-            Add Task
-          </button>
-        </form>
+        <section className="card composer-card">
+          <form className="add-form composer-form" onSubmit={handleAdd}>
+            <input
+              className="add-input"
+              type="text"
+              placeholder="Manual add: What needs to be done?"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <select
+              className="priority-select"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label="Task category"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <select
+              className="priority-select"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              aria-label="Task priority"
+            >
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              className="date-input"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              aria-label="Due date"
+            />
+            <button className="add-btn" type="submit">
+              Add Task
+            </button>
+          </form>
+        </section>
 
         <div className="toolbar">
           <div className="filters">
             {["All", "Active", "Completed", "Overdue"].map((f) => (
               <button
                 key={f}
+                type="button"
                 className={`filter-btn ${statusFilter === f ? "filter-btn--active" : ""}`}
                 onClick={() => setStatusFilter(f)}
               >
@@ -694,17 +929,33 @@ function App() {
             )}
           </div>
           <div className="toolbar-right">
-            <input
-              className="search-input"
-              type="text"
-              placeholder="Search tasks..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <div className="search-wrap">
+              <span className="search-icon">
+                <SearchIcon size={14} />
+              </span>
+              <input
+                className="search-input"
+                type="text"
+                placeholder="Search tasks..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                >
+                  <CloseIcon size={12} />
+                </button>
+              )}
+            </div>
             <select
               className="small-select"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
+              aria-label="Filter by priority"
             >
               <option value="All">All priorities</option>
               {PRIORITIES.map((p) => (
@@ -717,6 +968,7 @@ function App() {
               className="small-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort tasks"
             >
               <option value="Newest">Sort: Newest</option>
               <option value="Due date">Sort: Due date</option>
@@ -725,12 +977,21 @@ function App() {
           </div>
         </div>
 
+        <div className="task-list-meta">
+          <span>
+            Showing <b>{visible.length}</b> of <b>{total}</b> tasks
+          </span>
+          {bareMinimum && <span className="meta-pill">Bare Minimum active</span>}
+        </div>
+
         <div className="task-list">
           {loading ? (
-            <div className="empty">Loading tasks...</div>
+            <div className="empty card">Loading tasks...</div>
           ) : visible.length === 0 ? (
-            <div className="empty">
-              <span className="empty-icon">📋</span>
+            <div className="empty card">
+              <span className="empty-icon">
+                <TargetIcon size={28} />
+              </span>
               <p>{total === 0 ? "No tasks yet. Add one above!" : "No tasks match your filters."}</p>
             </div>
           ) : (
@@ -747,6 +1008,11 @@ function App() {
                         className="add-input"
                         value={draft.task}
                         onChange={(e) => setDraft({ ...draft, task: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") saveEdit();
+                          if (e.key === "Escape") setEditingId(null);
+                        }}
+                        autoFocus
                       />
                       <select
                         className="priority-select"
@@ -776,10 +1042,10 @@ function App() {
                         value={draft.dueDate}
                         onChange={(e) => setDraft({ ...draft, dueDate: e.target.value })}
                       />
-                      <button className="btn-save" onClick={saveEdit}>
+                      <button type="button" className="btn-save" onClick={saveEdit}>
                         Save
                       </button>
-                      <button className="btn-cancel" onClick={() => setEditingId(null)}>
+                      <button type="button" className="btn-cancel" onClick={() => setEditingId(null)}>
                         Cancel
                       </button>
                     </div>
@@ -809,6 +1075,7 @@ function App() {
                     className="task-check"
                     checked={!!t.completed}
                     onChange={() => toggle(t)}
+                    aria-label={`Mark "${t.task}" as ${t.completed ? "incomplete" : "complete"}`}
                   />
                   <div className="task-content">
                     <p className="task-text">{t.task}</p>
@@ -827,25 +1094,28 @@ function App() {
                       type="button"
                       className="icon-btn"
                       title="Duplicate"
+                      aria-label="Duplicate task"
                       onClick={() => duplicateTask(t)}
                     >
-                      ⧉
+                      <CopyIcon size={14} />
                     </button>
                     <button
                       type="button"
                       className="icon-btn"
                       title="Edit"
+                      aria-label="Edit task"
                       onClick={() => startEdit(t)}
                     >
-                      ✎
+                      <EditIcon size={14} />
                     </button>
                     <button
                       type="button"
                       className="delete-btn"
                       title="Delete"
+                      aria-label="Delete task"
                       onClick={() => remove(t._id)}
                     >
-                      ✕
+                      <TrashIcon size={14} />
                     </button>
                   </div>
                 </div>
